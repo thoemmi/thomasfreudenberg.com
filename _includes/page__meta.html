@@ -1,4 +1,10 @@
 {% assign page = post | default: page %}
+{% case site.tag_archive.type %}
+  {% when "liquid" %}
+    {% assign path_type = "#" %}
+  {% when "jekyll-archives" %}
+    {% assign path_type = nil %}
+{% endcase %}
 
 {% if page.show_date %}
 <p class="page__meta">

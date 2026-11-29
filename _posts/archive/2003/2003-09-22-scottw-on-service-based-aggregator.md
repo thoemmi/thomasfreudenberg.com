@@ -22,4 +22,4 @@ I really like that idea for three reasons:
 
 All this told, I think it's a great idea to separate the aggregator logic from the user representation.
 
-BTW, this approach helps both GUI developers to write their own WinForm app without struggling with the RSS processing, and 'other' developers with no sense for UI design. ![Smiley](/files/archive/smiley_smile.gif)
+BTW, this approach helps both GUI developers to write their own WinForm app without struggling with the RSS processing, and 'other' developers with no sense for UI design. 🙂

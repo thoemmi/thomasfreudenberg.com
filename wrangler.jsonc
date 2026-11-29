@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "thomasfreudenberg-com-preview",
+  "main": "./worker/index.ts",
+  // Keep application compatibility flags stable across Wrangler/runtime updates.
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  // Runtime abuse control; edge rate-limit rules remain owned by Pulumi.
+  "ratelimits": [{
+    "name": "COMMENT_RATE_LIMITER",
+    "namespace_id": "110231",
+    "simple": { "limit": 5, "period": 60 }
+  }],
+  // Custom domains and routes belong to Pulumi, not Wrangler.
+  "assets": {
+    "directory": "./_site",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/comments"]
+  }
+}

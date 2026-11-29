@@ -1,0 +1,4 @@
+<script defer src="{{ '/assets/js/comment-form.js' | relative_url }}"></script>
+{% if site.turnstile.site_key and site.turnstile.site_key != empty %}
+<script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>
+{% endif %}
