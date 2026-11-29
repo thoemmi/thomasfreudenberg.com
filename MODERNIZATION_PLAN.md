@@ -173,6 +173,8 @@ Acceptance: a fresh checkout can be built, tested, and viewed locally after open
 
 Continue modernization on `storyless/modernization-plan`. Phase 3 is deferred until integration preparation, after the implementation and workflow preparation in Phases 4–9 and before production cutover. Do not rename the working branch to `main`. Keep phase numbers stable so existing evidence and references remain valid. Workflows can be prepared for `main` before that branch exists; their merge/deployment acceptance requires the later integration step. The integration method, including a possible squash, will be confirmed at that point.
 
+November 29 local integration preparation: a local-only `main` candidate now points to signed `1898fc7`, with the same committed tree and full `origin/gh-pages` ancestry. The working branch is unchanged; no merge, history rewrite or publication occurred. This is a reviewable snapshot, not a decision on the final published history or default-branch cutover. Remaining Phase 9 hosted checks require the deferred token/deployment; the optional Pulumi-workflow decision remains open and does not block local source preparation.
+
 Before the first publication on November 29, 2026, the user approved squashing the 68 local modernization commits into signed `454101e`, directly on the unchanged live baseline `514947b`. The validated file tree is identical. Earlier modernization commit IDs in this document refer to the pre-squash history, retained only in the local backup branch `storyless/modernization-pre-squash-2026-11-29`, which was not pushed. This is not the Phase 3 branch cutover or an approval to merge.
 
 ## Phase 4: Update Jekyll and Minimal Mistakes
@@ -339,14 +341,14 @@ Optional later reproducibility follow-up (November 21, 2026): the user explicitl
 
 Acceptance: pull requests are validated reproducibly; a merge to `main` publishes only the website and Worker, not the infrastructure.
 
-## Phase 3 (deferred): Modernize the branch and source structure
+## Phase 3: Local branch preparation; cutover deferred
 
-- [ ] Prepare a new `main` branch from the history of `origin/gh-pages`.
-- [ ] Ensure that all posts, pages, assets, and comments remain unchanged.
-- [ ] Document the future of the old `master`; do not delete anything yet.
-- [ ] Reliably ignore generated files and local cache directories.
+- [x] Prepare a new local-only `main` candidate from the history of `origin/gh-pages`: signed `1898fc7`, identical committed tree, no checkout, merge, rewrite or publication. Final integration/history remains separately approved.
+- [x] Verify preservation of existing posts, pages, assets, comments and URLs, allowing only earlier approved migrations/repairs. All 232 posts/five pages retain paths and front matter; all 100 files/two original assets are byte-identical. Comment count is 478 after the approved orphan removal; other text differences match the recorded smiley/avatar/link repairs. Fresh build, links, metadata and 286 redirects pass.
+- [x] Document retention of the old `master` as the unchanged legacy Pretzel/Azure reference; no deletion/rename is approved before later cutover and rollback review.
+- [x] Verify existing ignore rules for generated output, dependency caches, local environment secrets and Pulumi files; none is tracked in the candidate. No extra ignore customization was necessary.
 - [ ] Change the repository default branch only after verified preparation and explicit approval.
-- [ ] Do not disable GitHub Pages at this stage.
+- [x] Keep GitHub Pages enabled during local preparation. Fresh API reads confirm legacy hosting from `gh-pages`, `/`, with the original CNAME; default branch remains `master`.
 
 Acceptance: `main` contains the complete current website history and can be built; the production website continues to run unchanged.
 
@@ -413,6 +415,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Local main/source readiness (November 29, 2026): committed the reviewed secret handling/tests/plan as signed `1898fc7`, without pushing. Created only local `main` at that commit; tree `444ed5f` matches HEAD and retains live baseline `514947b` as an ancestor, while the working branch stays `storyless/modernization-plan`. Source audit confirms all post/page paths and front matter, original asset blobs, root hosting files and approved-only content exceptions. Existing ignore checks pass with no tracked output/cache/local secrets. A fresh website build in the existing Dev Container, 284-page/540-link check, metadata and 286 redirects pass; known Sass/Faraday/social-preview warnings remain. GitHub API/remote reads confirm unchanged production refs, Pages/default branch, absent deployment gate and empty production secret store. Updated the branch/infra guide; follow-up documentation remains uncommitted. No push, merge, import, deployment, activation or history rewrite occurred.
 
 Workflow secret-handling preparation (November 29, 2026): after signed Environment-evidence commit `caa4e48`, enabled explicit `WRANGLER_LOG_SANITIZE=true` for publishing. Pinned CLI source confirms sanitized HTTP diagnostics and Authorization-header redaction. Three offline tests verify the sole final-step Secret reference, credential-free artifact inputs, and the actual publish shell against an isolated `npx` stub with a random dummy token/synthetic account: environment-only handoff, no token output, and safe rejection of missing/invalid configuration. They neither use real credentials nor invoke Wrangler/network deployment, and are now part of `npm test`. Full Dev Container validation passes (three workflow, 105 comment/backend and 14 Worker tests, 284 HTML files/540 links, metadata and 286 redirects); final focused checks, actionlint and production dry-run pass. Lockfiles are unchanged. Hosted masking/log acceptance remains pending the deliberately deferred token; no custom masking engine or Pulumi deployment tests were added. New changes remain uncommitted/unpushed; no external settings, token, merge, import, upload, deployment or activation changed.
 

@@ -2,6 +2,12 @@
 
 Source code for my personal website. The migration from GitHub Pages to Cloudflare Workers Static Assets is still in progress; the current status is tracked in the [modernization plan](MODERNIZATION_PLAN.md).
 
+## Source branches
+
+`origin/gh-pages` remains the live Jekyll source. Work continues on `storyless/modernization-plan`. A local-only `main` candidate was prepared at signed `1898fc7`, retaining the complete `gh-pages` ancestry and the tested modernization tree. No checkout, merge, history rewrite or remote publication was performed. Final history/integration, publication and changing the default branch still need explicit approval; this candidate is not the cutover.
+
+`master` remains the unchanged legacy Pretzel/Azure reference, not the website source. Keep it and the existing GitHub Pages configuration until the separately reviewed cutover and rollback period; do not delete or rename either branch as routine cleanup. Generated output, dependency caches and local secret/state files remain ignored, never part of the source branch.
+
 ## Local development
 
 All project tooling runs in the Dev Container. The host only needs Git, a container runtime, and a Dev Container-capable editor. Ruby, Jekyll, Node.js, Wrangler, and Pulumi do not need to be installed on the host.
@@ -159,7 +165,7 @@ The site-facing `test:*` commands require a previously generated `_site` build; 
 
 `test:workflows` checks that only the final protected publish step references a GitHub secret and that the artifact includes only the checked website and bundled Worker/map. It runs the actual publish shell with a dummy token, synthetic account and an isolated `npx` stub: the token must reach the environment, never arguments or output, and missing/invalid configuration must stop before publishing. No real credential, Wrangler upload or network request is involved. These checks do not test GitHub's runner masking or real Wrangler error logs.
 
-`test:metadata` checks canonical URLs and Open Graph fields on every page in the baseline inventory, sitemap coverage, and feed identity and entry metadata against the preserved baseline. Feed generation timestamps and rendered article HTML are deliberately not compared byte-for-byte. The current canonical hostname is preserved; the future hostname decision remains in the modernization plan.
+`test:metadata` checks canonical URLs and Open Graph fields on every page in the baseline inventory, sitemap coverage, and feed identity and entry metadata against the preserved baseline. Feed generation timestamps and rendered article HTML are deliberately not compared byte-for-byte. The approved canonical apex `thomasfreudenberg.com` is preserved; deferred description/image follow-ups remain in the modernization plan.
 
 `test:redirects` checks all legacy paths from the baseline for matching canonical, JavaScript, meta-refresh, and fallback-link targets, plus `noindex` and an existing canonical destination without a redirect chain. This validates generated files only; HTTP behavior on Cloudflare remains a hosting acceptance step.
 
@@ -169,9 +175,9 @@ The site-facing `test:*` commands require a previously generated `_site` build; 
 
 `test:tooling` checks the Markdown linter's inline/display-math parsing, its transitive math renderer, and rejection of inherited KaTeX trust settings. Wrangler 4.166.0 and markdownlint-cli2 0.24.2 are exact stable pins. The latter still depends on `micromark-extension-math@3.1.0`, whose `katex: ^0.16.0` range cannot receive the [KaTeX security fix](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7). A parent/version-scoped npm override selects current stable KaTeX 0.19.1 only for that dependency. This deliberately crosses the upstream range; the extra tests verify this project's used API paths. Reassess/remove the override when the upstream math dependency accepts a patched version. It affects development tooling, not Jekyll's article/comment rendering or the Worker Markdown parser.
 
-## Pull request validation (prepared)
+## Pull request validation
 
-The local workflow in [`.github/workflows/validate.yml`](.github/workflows/validate.yml) prepares PR checks on Ubuntu 24.04 using the existing Dev Container, Dockerfile and dependency-install lifecycle. Actions are pinned to reviewed commit SHAs, and Dev Container CLI 0.91.0 is installed explicitly before the action. Project Ruby/Bundler/Node versions and locked dependencies therefore use the same configuration as local development.
+The workflow in [`.github/workflows/validate.yml`](.github/workflows/validate.yml) runs PR checks on Ubuntu 24.04 using the existing Dev Container, Dockerfile and dependency-install lifecycle. Actions are pinned to reviewed commit SHAs, and Dev Container CLI 0.91.0 is installed explicitly before the action. Project Ruby/Bundler/Node versions and locked dependencies therefore use the same configuration as local development.
 
 The workflow checks for lockfile drift, runs `npm test` and performs the non-uploading `npm run check:worker`. It has read-only repository permissions, does not persist checkout credentials or inherit runner environment variables, publishes no container image, and receives no Cloudflare/Pulumi/GitHub-App secrets. It does not execute Pulumi or deploy the website. Hosted validation passes on draft PR [#615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615); the additional live fork-PR test was explicitly waived, not performed.
 
@@ -191,9 +197,9 @@ Hosted approval/secret behavior, effective token scope, artifact transfer and ac
 
 The publish step explicitly keeps `WRANGLER_LOG_SANITIZE=true`, including for debug logging. The pinned CLI omits sensitive request/response diagnostics and redacts Authorization headers. Keep the deployment token as a single Environment secret; this workflow generates no additional credentials needing their own mask registration. Follow [GitHub's secret-handling guidance](https://docs.github.com/en/actions/reference/security/secure-use#use-secrets-for-sensitive-information) and inspect the first separately approved hosted run's logs without intentionally printing a real token. Local stub tests are not proof of hosted redaction.
 
-## Local infrastructure scaffold
+## Infrastructure
 
-The Pulumi TypeScript project under [`infra/`](infra/README.md) currently declares only a protected Turnstile widget. It is an npm workspace using the root lockfile and the Dev Container's dependency volume. `npm run typecheck:infra` validates it without cloud credentials; `npm test` includes that static check but does not execute Pulumi. No Pulumi Cloud stack, widget, DNS record, or Worker deployment has been created. Real configuration, an authenticated infrastructure preview, deployment, and secret handoff remain separately gated steps described in the infrastructure guide.
+The Pulumi TypeScript project under [`infra/`](infra/README.md) describes protected Turnstile, the already adopted Analytics site, existing DNS/legacy routes and the future Worker Custom Domains/rules. It uses the root npm workspace/lockfile and discovers account, zone and Analytics IDs from the reviewed domain. The infrastructure guide records the existing stack, reviewed previews and remaining import/provisioning/secret-handoff gates; the old Turnstile-only scaffold description no longer applies. `npm run typecheck:infra` validates the source without cloud credentials. Normal website/comment workflows include that static check but never execute Pulumi or apply infrastructure.
 
 ## Credentials
 
