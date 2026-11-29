@@ -14,7 +14,7 @@ redirect_from:
 
 ![VSCorePackage](/files/archive/VSCorePackage.png)
 
-I've already written about 2k lines, but this issue bars me from doing any UI development ![Dead](/files/archive/smiley_dead.gif) Additionally, I don't want to wait another year before releasing this project.
+I've already written about 2k lines, but this issue bars me from doing any UI development 💀 Additionally, I don't want to wait another year before releasing this project.
 
 However, while porting back, I've noticed how much Whidbey will easen the developer's life:
 

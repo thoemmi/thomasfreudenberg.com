@@ -1,0 +1,6 @@
+{
+  "name": "github-comment-local-test",
+  "main": "./github-comment-worker.mjs",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false
+}

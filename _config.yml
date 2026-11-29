@@ -28,7 +28,9 @@ url: https://thomasfreudenberg.com
 
 # Build settings
 markdown: kramdown
-remote_theme: mmistakes/minimal-mistakes
+theme: minimal-mistakes-jekyll
+sass:
+  quiet_deps: true
 # Outputting
 #permalink: /:categories/:title/
 permalink: /archive/:year/:month/:day/:title/
@@ -38,18 +40,27 @@ paginate_path: /page/:num/
 
 include:
   - _pages
+  - _headers
+  - _redirects
 
-# Exclude from processing.
-# The following items will not be processed, by default. Create a custom list
-# to override the default setting.
-# exclude:
-#   - Gemfile
-#   - Gemfile.lock
-#   - node_modules
-#   - vendor/bundle/
-#   - vendor/cache/
-#   - vendor/gems/
-#   - vendor/ruby/
+# Exclude development and modernization artifacts from the published site.
+exclude:
+  - .devcontainer
+  - AGENTS.md
+  - docs
+  - Gemfile
+  - Gemfile.lock
+  - infra
+  - LICENSE.md
+  - MODERNIZATION_PLAN.md
+  - node_modules
+  - package-lock.json
+  - package.json
+  - README.md
+  - tests
+  - vendor
+  - worker
+  - wrangler.jsonc
 
 # Plugins (previously gems:)
 plugins:
@@ -68,7 +79,7 @@ author:
   links:
     - label: "Website"
       icon: "fas fa-fw fa-link"
-      url: "https://"
+      url: "https://thomasfreudenberg.com"
     - label: "Twitter"
       icon: "fab fa-fw fa-twitter-square"
       url: "https://twitter.com/thoemmi"
@@ -133,21 +144,9 @@ tag_archive:
   path: /tags/
 
 comments:
-  provider  : "staticman_v2"
-  staticman:
-    branch    : "gh-pages"
-    endpoint  : https://api.staticman.net/v3/entry/github/
-reCaptcha:
-  enabled: true
-  siteKey: "6LfliacZAAAAANBxjLLwfQse0_34tLMHWy0vX9Af"
-  secret: "Wn9v5YmLTb5dYyym7ydWtQl37JZ4O2exPY+QCtuqsLECv82ZapjCrCJyFMU7xIBm4e7o6PMdHwNQsvGah6fmLUX0+4q24hQcsXPuWhEu5aI4X72sSjP8nGK9vnWvL/Mo6HipnOU+/9kvn3+ZRaeoS0nLzwN2014dRpQ9eDQlGco="
-
-# seo
-analytics:
-  provider: "google-gtag"
-  google:
-    tracking_id: "UA-262965-1"
-    anonymize_ip: true
+  provider  : "custom"
+turnstile:
+  site_key: ""
 
 # head_scripts:
 #   - /assets/js/utils.js
