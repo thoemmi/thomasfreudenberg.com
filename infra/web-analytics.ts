@@ -9,9 +9,10 @@ export function declareExistingWebAnalytics(settings: {
   return new cloudflare.WebAnalyticsSite('website-analytics', {
     accountId: settings.accountId,
     zoneTag: settings.zoneId,
-    // Match the adopted site's reviewed automatic setup and EU policy.
+    // Cloudflare's RUM enabled switch only works in automatic mode.
     autoInstall: true,
-    enabled: true,
+    enabled: false,
+    // Retain the adopted value; EU inclusion has no effect while RUM is disabled.
     lite: false
   }, {
     provider: settings.provider,
