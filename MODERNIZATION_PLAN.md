@@ -152,7 +152,7 @@ Acceptance: a verifiable before-state baseline exists for content, URLs, DNS, an
 
 - [x] Add `.devcontainer/devcontainer.json`.
 - [x] Add a reproducibly versioned container image or Dockerfile.
-- [x] Replace the Ruby source build with Microsoft's prebuilt Ruby Dev Container image, pinned by its multi-platform digest; verify the contained Ruby version and local build/tests. November 29: image release 4.1.7, Ruby 3.4.13 on ARM64/AMD64, fresh ARM64 Dev Container/full suite and AMD64 Dockerfile/runtime checks pass; see evidence below.
+- [x] Replace the Ruby source build with Microsoft's prebuilt Ruby Dev Container image, pinned by its multi-platform digest; verify the contained Ruby version and build/tests. November 29: image release 4.1.7, Ruby 3.4.13 on ARM64/AMD64, fresh local ARM64 and hosted AMD64 full validation pass; see evidence below.
 - [x] Install Ruby, Bundler, and the native libraries required by Jekyll in the container.
 - [x] Install Node.js and the pinned Wrangler version in the container.
 - [x] Install the Pulumi CLI and TypeScript tools in the container.
@@ -318,9 +318,9 @@ Optional later reproducibility follow-up (November 21, 2026): the user explicitl
 
 ## Phase 9: GitHub Actions
 
-- [ ] Add and accept a validation workflow for pull requests. Local validation and hosted run [46208610516](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/46208610516) pass for draft PR [#615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615); actual fork-PR acceptance remains open below.
+- [ ] Add and accept a validation workflow for pull requests. Local validation and hosted run [46213176882](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/46213176882) pass on Ruby-image commit `2ba6221` for draft PR [#615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615); actual fork-PR acceptance remains open below.
 - [x] Configure validation to reuse the versioned Dev Container, Dockerfile, dependency lifecycle and lockfiles. Pin checkout/setup-node/devcontainers actions to reviewed commit SHAs and preinstall Dev Container CLI 0.91.0; host tooling uses the already chosen Node 24 major. Source/version/CLI checks and the fresh hosted container run pass.
-- [ ] Recheck hosted validation after separately approved publication of the new Ruby-image configuration. The successful published run still uses the prior Ubuntu/source-Ruby configuration; the new image has only been validated locally so far.
+- [x] Recheck hosted validation after the separately approved publication of the new Ruby-image configuration. Run [46213176882](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/46213176882) passes on `2ba6221` in 2m22s, compared with the prior 4m22s; the container setup portion falls from about 149s to 31s.
 - [x] Resolve the existing comment-test harness failure before accepting CI: the preceding large-upload mock left its streamed request unread, blocking a later harness request. Fully read and verify the actual 65,536-byte YAML before replying; repeated controls and complete local validation pass. Production code, deadlines and failure assertions are unchanged; see the repair evidence below.
 - [x] Apply the separately approved repository policy exceptions for only the three full-SHA Action references in `validate.yml`. API verification confirms `selected`, exactly those three entries, and both GitHub-wide and verified-creator allowances disabled. Unrelated repository permission settings are unchanged.
 - [x] Verify the first hosted same-repository PR-validation run after the separately approved publication. Run [46208610516](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/46208610516) passes on `454101e`: clean container setup, dependency installation, full tests and Worker dry-run; logs confirm only Contents/Metadata read permission and no image push.
@@ -410,6 +410,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Ruby-image publication and hosted timing (November 29, 2026): signed/pushed `2ba6221`; Validate [46213176882](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/46213176882) passes with all 105 comment/backend and 13 Worker tests, 284 HTML files/540 links, metadata, 286 redirects and Worker dry-run. Job time is 142s versus 262s before (120s/45.8% less); container setup is 31.2s versus 149.2s, dependencies 25.2s versus 26.9s, and validation/dry-run 69.7s versus 66.7s. This is one fresh-run comparison, not a timing guarantee. Logs confirm Contents/Metadata read only and image push skipped. PR remains draft; production refs are unchanged. No merge, import or deployment. This post-run measurement update remains uncommitted.
 
 Prebuilt Ruby Dev Container (November 29, 2026): replaced the source compile with Microsoft image `4.1.7-3.4-bookworm`, index digest `sha256:3ca4423a30082d61e5021b8b3cc16c1351074a6430310d398c98583425a510ff`; actual ARM64/AMD64 probes confirm Ruby 3.4.13 (previously 3.4.10), OpenSSL/YAML and the unprivileged user. Fresh no-cache ARM64 Dev Container CLI0.91.0 setup with empty task-specific volumes passes full `npm test` (105 comment/backend tests, 13 Worker tests, 284 HTML files/540 links, metadata and 286 redirects) and Worker dry-run. AMD64 Dockerfile build plus Ruby/Bundler/Pulumi/header probes pass. Bundler stays 4.0.18, Pulumi 3.277.0; the existing Node24 feature resolves 24.22.3. A copy of the old static-Ruby gem cache is migrated by normal `bundle install`; native loads and a separate offline Jekyll build pass. All three lockfiles are unchanged; independent review found no actionable issue. The original running container/cache are untouched. No commit, push, hosted rerun, merge, import or deployment; changes remain local.
 
