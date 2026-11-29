@@ -195,6 +195,8 @@ The deployment token must be an account-owned token with `Editor` access only to
 
 Hosted approval/secret behavior, effective token scope, artifact transfer and actual deployment remain unverified. Only the approved Action exceptions, protected Environment and nonsecret account variable have been configured; no deployment credential or Cloudflare resource was created. Finish the planned branch integration, Turnstile/public-sitekey setup, GitHub-base update, native rate-limit inventory/acceptance, live preview acceptance and cutover review before enabling it; preparing a workflow is not rollout approval.
 
+The updated [`/privacy/` page source](_pages/privacy.md) is an explicit migration draft, not approved for publication. Its technical data flows have been reviewed; applicable legal bases, provider retention and international-transfer arrangements still need confirmation. Finalize that statement and recheck the active hosting/comment features before any publication or cutover; do not remove the visible draft notice merely because the build passes.
+
 The publish step explicitly keeps `WRANGLER_LOG_SANITIZE=true`, including for debug logging. The pinned CLI omits sensitive request/response diagnostics and redacts Authorization headers. Keep the deployment token as a single Environment secret; this workflow generates no additional credentials needing their own mask registration. Follow [GitHub's secret-handling guidance](https://docs.github.com/en/actions/reference/security/secure-use#use-secrets-for-sensitive-information) and inspect the first separately approved hosted run's logs without intentionally printing a real token. Local stub tests are not proof of hosted redaction.
 
 ## Infrastructure
