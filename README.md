@@ -143,6 +143,7 @@ The individual steps are:
 ```shell
 npm run lint:markdown
 npm run test:tooling
+npm run test:workflows
 npm run build
 npm run typecheck:worker
 npm run typecheck:infra
@@ -154,7 +155,9 @@ npm run test:redirects
 npm run test:worker
 ```
 
-The site-facing `test:*` commands require a previously generated `_site` build; `test:tooling` runs independently. Generated `_site` files are not committed.
+The site-facing `test:*` commands require a previously generated `_site` build; `test:tooling` and `test:workflows` run independently. Generated `_site` files are not committed.
+
+`test:workflows` checks that only the final protected publish step references a GitHub secret and that the artifact includes only the checked website and bundled Worker/map. It runs the actual publish shell with a dummy token, synthetic account and an isolated `npx` stub: the token must reach the environment, never arguments or output, and missing/invalid configuration must stop before publishing. No real credential, Wrangler upload or network request is involved. These checks do not test GitHub's runner masking or real Wrangler error logs.
 
 `test:metadata` checks canonical URLs and Open Graph fields on every page in the baseline inventory, sitemap coverage, and feed identity and entry metadata against the preserved baseline. Feed generation timestamps and rendered article HTML are deliberately not compared byte-for-byte. The current canonical hostname is preserved; the future hostname decision remains in the modernization plan.
 
@@ -185,6 +188,8 @@ The two additional full-SHA artifact Actions (`upload-artifact` 7.0.2 and `downl
 The deployment token must be an account-owned token with `Editor` access only to the existing production Worker, not an account-wide Workers token or the Pulumi credential. [Cloudflare requires the Worker to exist before granting per-Worker access](https://developers.cloudflare.com/workers/authorization/workers/). Fresh November 29 API checks confirm that `thomasfreudenberg-com` does not yet exist, so no token was created. The user explicitly deferred it until initial Worker creation, which still requires separate deployment approval; it is not a reason to grant broader CI rights. After that approved bootstrap, provision the token privately as the Environment secret `CLOUDFLARE_API_TOKEN`. Do not put it in command arguments, chat, repository variables or files. Do not copy GitHub-App/Turnstile secrets into this workflow. Installation/build steps receive no deployment credential; only the final publish step receives it through the runtime environment, never outputs or logs.
 
 Hosted approval/secret behavior, effective token scope, artifact transfer and actual deployment remain unverified. Only the approved Action exceptions, protected Environment and nonsecret account variable have been configured; no deployment credential or Cloudflare resource was created. Finish the planned branch integration, Turnstile/public-sitekey setup, GitHub-base update, native rate-limit inventory/acceptance, live preview acceptance and cutover review before enabling it; preparing a workflow is not rollout approval.
+
+The publish step explicitly keeps `WRANGLER_LOG_SANITIZE=true`, including for debug logging. The pinned CLI omits sensitive request/response diagnostics and redacts Authorization headers. Keep the deployment token as a single Environment secret; this workflow generates no additional credentials needing their own mask registration. Follow [GitHub's secret-handling guidance](https://docs.github.com/en/actions/reference/security/secure-use#use-secrets-for-sensitive-information) and inspect the first separately approved hosted run's logs without intentionally printing a real token. Local stub tests are not proof of hosted redaction.
 
 ## Local infrastructure scaffold
 
