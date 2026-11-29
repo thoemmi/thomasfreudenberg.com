@@ -61,6 +61,7 @@ exclude:
   - vendor
   - worker
   - wrangler.jsonc
+  - wrangler.production.jsonc
 
 # Plugins (previously gems:)
 plugins:

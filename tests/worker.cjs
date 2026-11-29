@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
-const { readFileSync, readdirSync, statSync } = require('node:fs');
+const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');
 const { after, before, test } = require('node:test');
-const { createTestHarness } = require('wrangler');
+const { createTestHarness, unstable_readConfig } = require('wrangler');
 
 const server = createTestHarness({ workers: [{ configPath: './wrangler.jsonc' }] });
 const legacyPaths = readFileSync('docs/redirects-baseline-2026-08-08.csv', 'utf8')
@@ -12,6 +12,21 @@ const canonicalPaths = readFileSync('docs/canonical-urls-baseline-2026-08-08.csv
 
 before(async () => { await server.listen(); });
 after(async () => { await server.close(); });
+
+test('production preserves the tested runtime without managing public hostnames or publishing configuration', () => {
+  const preview = unstable_readConfig({ config: './wrangler.jsonc' });
+  const production = unstable_readConfig({ config: './wrangler.production.jsonc' });
+  assert.equal(production.name, 'thomasfreudenberg-com');
+  assert.notEqual(production.name, preview.name);
+  assert.equal(production.workers_dev, false);
+  assert.equal(production.preview_urls, false);
+  for (const key of ['main', 'compatibility_date', 'compatibility_flags', 'assets', 'ratelimits']) {
+    assert.deepEqual(production[key], preview[key], key);
+  }
+  assert.equal(production.route, undefined);
+  assert.ok(!production.routes?.length);
+  assert.equal(existsSync('_site/wrangler.production.jsonc'), false);
+});
 
 test('the complete build fits the Workers Free static asset limits', t => {
   // https://developers.cloudflare.com/workers/platform/limits/#static-assets
