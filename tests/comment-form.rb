@@ -50,6 +50,16 @@ paths.each do |path|
   end
   check(form['method'] == 'post' && form['action'] == '/api/comments', "Incorrect form action: #{path}")
   check(form.ancestors.any? { |ancestor| ancestor['id'] == 'static-comments' }, "Form is not in the custom comments provider wrapper: #{path}")
+  publication_notice = form.at_css('#comment-publication-notice')
+  check(publication_notice && !publication_notice['hidden'], "Missing visible publication notice: #{path}")
+  check(form['aria-describedby'].to_s.split.include?(publication_notice['id']), "Publication notice is not associated with the form: #{path}")
+  publication_text = publication_notice.text.gsub(/\s+/, ' ').strip
+  check(publication_text.include?('publicly visible on GitHub before approval, even if your comment is rejected'), "Missing pre-approval/rejected-comment disclosure: #{path}")
+  check(publication_text.include?('Only approved comments appear on the blog.'), "Missing blog moderation distinction: #{path}")
+  check(publication_text.include?('email hash'), "Public email hash is not disclosed: #{path}")
+  check(publication_notice.at_css('a[href="https://github.com/thoemmi/thomasfreudenberg.com"]'), "Missing public repository link: #{path}")
+  check(publication_notice.at_css('a[href="/privacy/"]'), "Missing privacy statement link: #{path}")
+  check(form.element_children.first == publication_notice, "Publication notice must precede the input fields: #{path}")
   check(!page.at_css('#new_comment'), "Old Staticman submit handler still matches: #{path}")
   check(form.at_css('textarea[name="message"][required][maxlength="10000"]'), "Missing message field: #{path}")
   check(form.at_css('input[name="name"][required][maxlength="80"]'), "Missing name field: #{path}")
@@ -82,6 +92,12 @@ check(allowed_slugs.sort == rendered_slugs.sort, 'Comment slug list differs from
 check(allowed_slugs.uniq.length == allowed_slugs.length, 'Comment slugs must be unique')
 check(comments_seen >= 478, "Existing rendered comments missing: #{comments_seen}")
 check(generic_avatars >= 403, "Expected generic avatars missing: #{generic_avatars}")
+privacy = Nokogiri::HTML(File.read('_site/privacy/index.html'))
+privacy_text = privacy.at_css('.page__content').text.gsub(/\s+/, ' ').strip
+check(privacy_text.include?('These details are public on GitHub before the comment is approved for display in the blog.'), 'Privacy statement must disclose public GitHub submissions before approval')
+check(privacy_text.include?('Only approved comments appear in the blog.'), 'Privacy statement must distinguish blog approval from GitHub visibility')
+check(privacy_text.include?('Rejecting a comment or closing its pull request does not make the GitHub submission private.'), 'Privacy statement must disclose visibility of rejected/closed submissions')
+check(privacy.at_css('.page__content a[href="https://github.com/thoemmi/thomasfreudenberg.com"]'), 'Privacy statement must link to the public repository')
 image_page = Nokogiri::HTML(File.read('_site/archive/2003/09/08/images-relative-vs-absolute/index.html'))
 image_comment = image_page.css('.js-comment').find { |comment| comment.at_css('.comment__author')&.text&.include?('marco p') }
 expected_image_example = '<img alt="Cool" src="/files/archive/smiley_cool.gif" border="0" />'

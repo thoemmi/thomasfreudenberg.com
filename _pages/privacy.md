@@ -30,7 +30,11 @@ Existing comments remain visible. New comment submission is currently unavailabl
 
 A comment requires a display name and message. A website and an email address are optional. If provided, your email address is sent to the Cloudflare-hosted comment service and converted to a Gravatar hash there, not in the browser. It is not used to send messages or subscribe you to a mailing list.
 
-After validation and the anti-abuse checks, the service writes the display name, message, optional website, email hash, timestamp and submission identifier to a branch in this website's [public GitHub repository](https://github.com/thoemmi/thomasfreudenberg.com), then creates a pull request for review. **These details are public on GitHub before the comment is approved for display in the blog.** A failed submission response can still leave a public file if writing it succeeded before a later step failed. Do not submit confidential information or another person's private information.
+After validation and the anti-abuse checks, the service writes the display name, message, optional website, email hash, timestamp and submission identifier to a branch in this website's [public GitHub repository](https://github.com/thoemmi/thomasfreudenberg.com), then creates a pull request for review.
+
+**These details are public on GitHub before the comment is approved for display in the blog.** Only approved comments appear in the blog. Rejecting a comment or closing its pull request does not make the GitHub submission private.
+
+A failed submission response can still leave a public file if writing it succeeded before a later step failed. Do not submit confidential information or another person's private information.
 
 The application does not put the raw email address, IP address or Turnstile token into the comment file or pull request. A hash is not anonymous: it can link activity across sites, and someone who guesses an email address can compare its hash. Historical comments may use an older hash format.
 
