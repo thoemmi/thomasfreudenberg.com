@@ -6,6 +6,10 @@ Source code for my personal website. The migration from GitHub Pages to Cloudfla
 
 All project tooling runs in the Dev Container. The host only needs Git, a container runtime, and a Dev Container-capable editor. Ruby, Jekyll, Node.js, Wrangler, and Pulumi do not need to be installed on the host.
 
+The container uses Microsoft's prebuilt Ruby Dev Container image (image release 4.1.7) on Debian Bookworm, pinned to a multi-platform image digest for ARM64 and AMD64. It contains Ruby 3.4.13; Ruby is no longer compiled during setup. Bundler remains pinned to 4.0.18, Node.js follows LTS major 24, and the Pulumi CLI keeps its existing version/checksums.
+
+When switching an existing checkout, use **Dev Containers: Rebuild Container**. Its automatic dependency installation regenerates native gem extensions for the new Ruby build.
+
 1. Open the repository in the Dev Container. `bundle install` and `npm ci` run automatically when the container is created. Both dependency caches are stored in project-specific Docker volumes.
 2. Start the website locally:
 

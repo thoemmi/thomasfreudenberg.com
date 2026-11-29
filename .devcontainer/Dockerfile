@@ -1,38 +1,14 @@
-FROM mcr.microsoft.com/devcontainers/base:1-ubuntu-24.04
+FROM mcr.microsoft.com/devcontainers/ruby:4.1.7-3.4-bookworm@sha256:3ca4423a30082d61e5021b8b3cc16c1351074a6430310d398c98583425a510ff
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
 
-ARG RUBY_VERSION=3.4.10
-ARG RUBY_SHA256=ecee2d072a14f2d14347dd56dfd8fe5c3130abf5117bfaacbda0f4ef9cc429ec
 ARG BUNDLER_VERSION=4.0.18
 
 USER root
 
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-        build-essential \
-        ca-certificates \
-        curl \
-        libffi-dev \
-        libgdbm-dev \
-        libgmp-dev \
-        libreadline-dev \
-        libssl-dev \
-        libyaml-dev \
-        zlib1g-dev \
-    && curl --fail --location --silent --show-error \
-        "https://cache.ruby-lang.org/pub/ruby/3.4/ruby-${RUBY_VERSION}.tar.gz" \
-        --output /tmp/ruby.tar.gz \
-    && echo "${RUBY_SHA256}  /tmp/ruby.tar.gz" | sha256sum --check --strict \
-    && mkdir /tmp/ruby-source \
-    && tar --extract --gzip --file /tmp/ruby.tar.gz --directory /tmp/ruby-source --strip-components=1 \
-    && cd /tmp/ruby-source \
-    && ./configure --disable-install-doc --disable-yjit --prefix=/usr/local \
-    && make --jobs="$(nproc)" \
-    && make install \
-    && gem install bundler --version "${BUNDLER_VERSION}" --no-document \
-    && rm --recursive --force /tmp/ruby-source /tmp/ruby.tar.gz /var/lib/apt/lists/*
+RUN ruby -e 'abort "Unexpected Ruby version" unless RUBY_VERSION == "3.4.13"' \
+    && gem install bundler --version "${BUNDLER_VERSION}" --no-document
 
 ARG PULUMI_VERSION=3.277.0
 ARG PULUMI_SHA256_AMD64=1e38f0fb69a14a326cf3acfaf975770e8de5d0771042f26292f0013d237b8393
