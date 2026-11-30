@@ -4,8 +4,9 @@ export function declareWebsiteRules(settings: {
   domainName: string;
   zoneId: string;
   provider: cloudflare.Provider;
+  workersHosting: boolean;
 }): cloudflare.Ruleset[] {
-  const { domainName, zoneId, provider } = settings;
+  const { domainName, zoneId, provider, workersHosting } = settings;
   return [
     new cloudflare.Ruleset('website-canonical-redirect', {
       zoneId,
@@ -13,6 +14,19 @@ export function declareWebsiteRules(settings: {
       kind: 'zone',
       phase: 'http_request_dynamic_redirect',
       rules: [{
+        ref: 'legacy_rss_to_feed',
+        description: 'Permanently redirect the legacy ASP.NET feed to the canonical feed.',
+        enabled: true,
+        expression: `http.host in {"${domainName}" "www.${domainName}"} and lower(http.request.uri.path) eq "/blog/rss.aspx"`,
+        action: 'redirect',
+        actionParameters: {
+          fromValue: {
+            statusCode: 301,
+            preserveQueryString: false,
+            targetUrl: { value: `https://${domainName}/feed.xml` }
+          }
+        }
+      }, ...(workersHosting ? [{
         ref: 'www_to_apex',
         description: 'Redirect www to the HTTPS apex, preserving path and query.',
         enabled: true,
@@ -25,9 +39,9 @@ export function declareWebsiteRules(settings: {
             targetUrl: { expression: `concat("https://${domainName}", raw.http.request.uri.path)` }
           }
         }
-      }]
+      }] : [])]
     }, { provider, protect: true }),
-    new cloudflare.Ruleset('comment-edge-rate-limit', {
+    ...(workersHosting ? [new cloudflare.Ruleset('comment-edge-rate-limit', {
       zoneId,
       name: 'Comment API rate limit',
       kind: 'zone',
@@ -46,6 +60,6 @@ export function declareWebsiteRules(settings: {
           requestsToOrigin: false
         }
       }]
-    }, { provider, protect: true })
+    }, { provider, protect: true })] : [])
   ];
 }

@@ -58,7 +58,9 @@ Cloudflare's [Turnstile privacy addendum](https://www.cloudflare.com/turnstile-p
 
 ## Other external resources
 
-The theme loads resources from jsDelivr. Some articles also load GitHub Gists or images from other websites. Your browser contacts those providers when the resources are loaded, not only when you follow a link. They receive connection and request information. See the [jsDelivr privacy policy](https://www.jsdelivr.com/terms/privacy-policy), the GitHub statement linked above, and the policies of the respective image hosts.
+In this prepared version, Font Awesome stylesheets and fonts are served from this website, not from jsDelivr or another external font provider. The old Google helper script on the error page has also been removed. These are local migration changes, not a claim that the live website has already been updated.
+
+Some articles still embed GitHub Gists, a GitHub-hosted emoji image or historical images from other websites. Your browser contacts those providers when the resources are loaded, not only when you follow a link. They receive connection and request information. These changes do not remove those resources or the Gravatar requests described above. See the GitHub statement linked above and the policies of the respective image hosts.
 
 ## International processing and your requests
 

@@ -30,6 +30,10 @@ When switching an existing checkout, use **Dev Containers: Rebuild Container**. 
 
 Production mode is required for complete comparisons because Minimal Mistakes hides configured comments in development mode.
 
+Font Awesome Free **7.3.1** is served locally from `assets/vendor/fontawesome/7.3.1/`: the unmodified `css/all.min.css`, four referenced WOFF2 fonts and upstream `LICENSE.txt`. The `_includes/head.html` override matches Minimal Mistakes 4.28.0's head include except for the two stylesheet URLs (normal preload and no-JavaScript fallback); compare it again when updating the theme. No npm dependency or asset-copy build step is required.
+
+The files come from the official [`@fortawesome/fontawesome-free` 7.3.1 npm archive](https://registry.npmjs.org/@fortawesome/fontawesome-free/-/fontawesome-free-7.3.1.tgz), verified against its registry SHA-512 integrity. Archive SHA-256: `ca4e32843bd81711894385c2466fb19c55cfd32ef3c58830b2d1df7bd42e6571`. For a deliberate update, download the exact release, verify its registry integrity, replace the same CSS/font/license files, and update the versioned paths/tests. Keep the upstream license and CSS attribution intact. `test:assets` checks local font references, used icon classes and removal of the CDN/obsolete Google 404 helper.
+
 ## Local Cloudflare Worker
 
 Inside the Dev Container, run:
@@ -154,6 +158,7 @@ npm run build
 npm run typecheck:worker
 npm run typecheck:infra
 npm run test:links
+npm run test:assets
 npm run test:search
 npm run test:comments
 npm run test:metadata

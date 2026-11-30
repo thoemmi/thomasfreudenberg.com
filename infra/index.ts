@@ -70,8 +70,9 @@ async function configureInfrastructure() {
   } else {
     // Wrangler must publish this separate production Worker before an approved cutover.
     declareWebsiteWorkerDomains({ domainName, accountId, zoneId: zone.id, service: pulumi.getProject(), provider });
-    declareWebsiteRules({ domainName, zoneId: zone.id, provider });
   }
+  // The legacy feed redirect must run before /blog/* reaches the old redirect Worker.
+  declareWebsiteRules({ domainName, zoneId: zone.id, provider, workersHosting: websiteHosting === 'workers' });
   declareExistingWebAnalytics({ accountId, zoneId: zone.id, provider });
   return new cloudflare.TurnstileWidget('comment-turnstile', {
     accountId,

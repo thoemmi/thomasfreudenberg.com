@@ -20,4 +20,4 @@ config:
   websiteHosting:
     type: string
     default: github-pages
-    description: github-pages preserves the five existing A records; workers selects future Custom Domains and redirect/rate-limit rules instead. Changing this requires a separately approved DNS cutover, existing production Worker, and fresh preview.
+    description: github-pages preserves the five existing A records; workers selects future Custom Domains, www canonicalization and comment rate limiting instead. Both modes include the legacy feed redirect. Changing this requires a separately approved DNS cutover, existing production Worker, and fresh preview.

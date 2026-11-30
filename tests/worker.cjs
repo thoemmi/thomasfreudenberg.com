@@ -153,6 +153,9 @@ test('the comment API reaches the Worker but requires explicit runtime configura
 test('other assets retain their Content-Type and missing ASPX pages remain 404', async () => {
   for (const [path, expected] of [
     ['/assets/css/main.css', 'text/css; charset=utf-8'],
+    ['/assets/vendor/fontawesome/7.3.1/css/all.min.css', 'text/css; charset=utf-8'],
+    ...['fa-brands-400', 'fa-regular-400', 'fa-solid-900', 'fa-v4compatibility'].map(font =>
+      [`/assets/vendor/fontawesome/7.3.1/webfonts/${font}.woff2`, 'font/woff2']),
     ['/assets/js/lunr/lunr-en.js', 'text/javascript; charset=utf-8'],
     ['/files/archive/Exceptions.PNG', 'image/png'],
     ['/feed.xml', 'application/xml']
@@ -160,7 +163,7 @@ test('other assets retain their Content-Type and missing ASPX pages remain 404',
     const response = await server.fetch(path);
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get('content-type'), expected, path);
-    await response.arrayBuffer();
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), new Uint8Array(readFileSync(`_site${path}`)), path);
   }
   for (const path of ['/blog/nonexistent-legacy-page.aspx', '/_headers', '/_redirects', '/worker/index.ts', '/worker/github-client.ts']) {
     const response = await server.fetch(path);
