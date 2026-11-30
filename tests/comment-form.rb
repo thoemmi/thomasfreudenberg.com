@@ -76,8 +76,10 @@ paths.each do |path|
     check(!form.at_css('#comment-turnstile'), "Unexpected Turnstile widget without a site key: #{path}")
   else
     check(form.at_css('#comment-turnstile[data-sitekey]')&.[]('data-sitekey') == site_key, "Missing Turnstile widget: #{path}")
-    check(page.at_css('script[src="https://challenges.cloudflare.com/turnstile/v0/api.js"]'), "Missing Turnstile script: #{path}")
   end
+  check(!form.at_css('.cf-turnstile'), "Turnstile must not render implicitly: #{path}")
+  check(!page.at_css('script[src*="challenges.cloudflare.com"], link[href*="challenges.cloudflare.com"]'), "Turnstile must not contact Cloudflare on page load: #{path}")
+  check(form.at_css('noscript')&.text&.include?('requires JavaScript'), "Missing no-JavaScript explanation: #{path}")
   scripts = page.css('script[src="/assets/js/comment-form.js"][defer]')
   check(scripts.length == 1, "Expected exactly one deferred form script: #{path}")
   legacy_submit_handler = page.css('script').any? do |script|

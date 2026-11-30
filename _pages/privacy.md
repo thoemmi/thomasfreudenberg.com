@@ -52,7 +52,7 @@ See [Gravatar's data-privacy information](https://support.gravatar.com/privacy-a
 
 ## Cloudflare Turnstile
 
-Turnstile is prepared to protect comment submission from automated abuse. It is not loaded by the default configuration while its real site key is absent. When enabled, the widget loads on comment-enabled article pages, so the browser can contact Cloudflare before you submit a comment.
+Turnstile is prepared to protect comment submission from automated abuse. It is not loaded by the default configuration while its real site key is absent. When enabled, its script and security widget load only after you try to submit a comment whose fields pass the browser's checks, not merely when you read an article or write an unsent draft. Submission waits for a successful security check. A failed check does not erase your draft or publish a comment; you can try submitting again.
 
 Cloudflare's [Turnstile privacy addendum](https://www.cloudflare.com/turnstile-privacy-policy/) describes signals including the IP address, TLS fingerprint and browser User-Agent. Cloudflare uses these signals to detect bots and also to improve Turnstile's detection capabilities. The comment service verifies the resulting token with Cloudflare before creating a GitHub submission; the token is not published with the comment.
 

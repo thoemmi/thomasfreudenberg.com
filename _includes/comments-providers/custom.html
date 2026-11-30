@@ -50,8 +50,9 @@
         </div>
         <input type="hidden" name="slug" value="{{ page.slug | escape }}">
         {% if site.turnstile.site_key and site.turnstile.site_key != empty %}
-          <div id="comment-turnstile" class="cf-turnstile" data-sitekey="{{ site.turnstile.site_key | escape }}"></div>
+          <div id="comment-turnstile" data-sitekey="{{ site.turnstile.site_key | escape }}"></div>
         {% endif %}
+        <noscript><p>Submitting a comment requires JavaScript for the security check.</p></noscript>
         <p id="comment-worker-notice" role="status" aria-live="polite" hidden></p>
         <div class="form-group">
           <button type="submit" id="comment-form-submit" tabindex="5" class="btn btn--primary btn--large">{{ site.data.ui-text[site.locale].comment_btn_submit | default: "Submit Comment" }}</button>

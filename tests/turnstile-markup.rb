@@ -17,9 +17,10 @@ Dir.mktmpdir('turnstile-build-') do |destination|
     next unless form
 
     forms += 1
-    widget = form.at_css('#comment-turnstile.cf-turnstile')
+    widget = form.at_css('#comment-turnstile')
     raise "Missing test widget: #{path}" unless widget && widget['data-sitekey'] == '1x00000000000000000000AA'
-    raise "Missing Turnstile script: #{path}" unless page.at_css('script[src="https://challenges.cloudflare.com/turnstile/v0/api.js"]')
+    raise "Unexpected implicit widget: #{path}" if widget['class'].to_s.split.include?('cf-turnstile')
+    raise "Premature Turnstile connection: #{path}" if page.at_css('script[src*="challenges.cloudflare.com"], link[href*="challenges.cloudflare.com"]')
   end
   raise "Missing article forms: #{forms}" if forms < 232
 
