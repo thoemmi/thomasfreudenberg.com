@@ -18,7 +18,8 @@
           {% assign date = comment.date %}
           {% assign comment_id = comment.id | default: comment._id %}
           {% assign message = comment.message | safe_comment_markdown: comment_id, page.slug %}
-          {% include comment.html index=forloop.index email=email name=name url=url date=date message=message %}
+          {% capture comment_html %}{% include comment.html index=forloop.index email=email name=name url=url date=date message=message %}{% endcapture %}
+          {{ comment_html | proxy_comment_avatar }}
         {% endfor %}
       {% endif %}
     </div>

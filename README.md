@@ -109,6 +109,10 @@ The global `/*` rule applies these policies to static pages, assets, and custom 
 
 Worker-generated API responses set their own `no-store`, `nosniff`, and JSON Content-Type headers on both success and failure; static `_headers` rules do not apply to them.
 
+Comment avatars use `/avatars/<hash>` or `/avatars/default` on the same origin. The existing Worker fetches only fixed 80px Gravatar images with `d=mm`, supports historical MD5 and new SHA-256 hashes, masks IP-forwarding headers and never copies browser cookies, referrers or other request headers. It returns only PNG/JPEG/GIF/WebP responses of at most 256 KiB, with a five-second upstream deadline and no redirects. Response headers are rebuilt without upstream cookies. Successful images are cached for one day in browsers and the data-center-local Worker cache; failures are not cached and never redirect the reader to Gravatar. The theme's comment include is retained, with a narrowly validated avatar-URL rewrite after rendering. This implementation is not deployed; effective Cloudflare egress headers, browser isolation and hosted cache behavior remain later acceptance checks. No new resource, binding or secret is needed.
+
+HTMLProofer excludes only the exact dynamic avatar URL shape from filesystem checks; rendered-comment checks validate those references and `test:worker` exercises their routing, privacy boundary and caching in local workerd with mocked upstream images.
+
 After building, validate the Worker deployment configuration without uploading it:
 
 ```shell

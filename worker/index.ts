@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it';
+import { avatarRequest } from './avatar-proxy.ts';
 import { normalizeComment, prepareComment, serializeComment, type CommentRecord, type NormalizedComment } from './comment-storage.ts';
 import { createInstallationToken } from './github-auth.ts';
 import { ownerPattern, repositoryPattern } from './github-client.ts';
@@ -206,7 +207,9 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
 
 export default {
   fetch(request, env) {
-    if (new URL(request.url).pathname === '/api/comments') {
+    const path = new URL(request.url).pathname;
+    if (path === '/avatars' || path.startsWith('/avatars/')) return avatarRequest(request);
+    if (path === '/api/comments') {
       return commentRequest(request, env);
     }
     return env.ASSETS.fetch(request);

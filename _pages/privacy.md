@@ -4,7 +4,7 @@ layout: single
 title: Privacy Statement
 ---
 
-> Migration draft — not approved for publication. This version includes proposed legal bases, provider retention information and transfer safeguards. The remaining necessity/balancing, contract, Gravatar-transfer and live-configuration checks must be completed before publication. Describing a prepared feature does not mean that it has been activated.
+> Migration draft — not approved for publication. This version includes proposed legal bases, provider retention information and transfer safeguards. The remaining necessity/balancing, contract and live-configuration checks must be completed before publication. Describing a prepared feature does not mean that it has been activated.
 
 ## Contact
 
@@ -23,7 +23,7 @@ The proposed basis for the following purposes is Article 6(1)(f) GDPR, with thes
 
 Handling requests made under data-protection law also involves legal obligations, for which Article 6(1)(c) GDPR is the proposed basis where applicable.
 
-**Review note:** a legitimate interest alone is not sufficient. Necessity, less intrusive alternatives and the effects on individuals must be assessed before relying on Article 6(1)(f). For direct Gravatar images and historical external embeds, consistent presentation and preservation of article examples are the proposed interests, but their necessity and balancing remain to be confirmed. Providing an email address or submitting a comment is not blanket consent for these other processing activities. See the [EDPB's legitimate-interest guidance](https://www.edpb.europa.eu/documents/guideline/guidelines-12024-on-processing-of-personal-data-based-on-article-61f-gdpr_en).
+**Review note:** a legitimate interest alone is not sufficient. Necessity, less intrusive alternatives and the effects on individuals must be assessed before relying on Article 6(1)(f). For proxied Gravatar images and historical external embeds, consistent presentation and preservation of article examples are the proposed interests. The prepared avatar proxy limits disclosure of readers' request information, but does not make commenters' email hashes anonymous or complete the balancing assessment. Providing an email address or submitting a comment is not blanket consent for these other processing activities. See the [EDPB's legitimate-interest guidance](https://www.edpb.europa.eu/documents/guideline/guidelines-12024-on-processing-of-personal-data-based-on-article-61f-gdpr_en).
 
 ## Website delivery and security
 
@@ -65,7 +65,13 @@ Contact the address above for correction or removal, ideally with the article/co
 
 ## Gravatar avatars
 
-Comment avatars, including generic default images, are loaded directly from Gravatar, a service operated by Automattic. Your browser therefore sends Gravatar your IP address and normal request information when those images are loaded. The avatar URL contains the email hash when one is present; the raw email address is not included in that URL. Choosing not to provide an email address gives you the default avatar, but does not prevent the browser from contacting Gravatar.
+In the prepared version, comment avatars, including Gravatar's generic default image, are loaded through this website's Cloudflare Worker at `/avatars/...`, rather than directly from Gravatar in your browser. The Worker fetches images from Gravatar, an Automattic service, with fixed server-side headers. It does not copy your browser's IP-forwarding headers, cookies, referrer or User-Agent; visitor-IP forwarding headers are explicitly masked. Upstream cookies and redirects are not passed to your browser. If a fetch fails, the page does not fall back to a direct Gravatar request.
+
+Images have a one-day cache lifetime in the Worker cache and your browser. Cache entries are shared between readers, not keyed by reader identity; a cache hit can avoid another Gravatar fetch. The Worker cache is local to the Cloudflare data center, so this is not a promise of only one upstream request worldwide. Avatar changes may take a day to appear. Cloudflare still receives your ordinary website requests.
+
+When a cache miss causes a Gravatar fetch, Gravatar receives the requested commenter's email hash, if present, and the server request information. It does not receive the raw email address. A hash can identify a commenter and is not anonymous. Without an email address, the same proxy fetches Gravatar's generic image without an email hash.
+
+**This is preparation, not a claim that the live website already uses the proxy.** Browser isolation, effective outgoing Cloudflare headers and hosted caching must be verified after a separately approved deployment. The existing live site can still make direct Gravatar requests until that change is applied.
 
 See [Gravatar's data-privacy information](https://support.gravatar.com/privacy-and-security/data-privacy/) and [Automattic's privacy policy](https://automattic.com/privacy/).
 
@@ -81,7 +87,7 @@ Cloudflare describes two roles: processing on behalf of the website for protecti
 
 In this prepared version, Font Awesome stylesheets and fonts are served from this website, not from jsDelivr or another external font provider. The old Google helper script on the error page has also been removed. These are local migration changes, not a claim that the live website has already been updated.
 
-Some articles still embed GitHub Gists, a GitHub-hosted emoji image or historical images from other websites. Your browser contacts those providers when the resources are loaded, not only when you follow a link. They receive connection and request information. These changes do not remove those resources or the Gravatar requests described above. See the GitHub statement linked above and the policies of the respective image hosts.
+Some articles still embed GitHub Gists, a GitHub-hosted emoji image or historical images from other websites. Your browser contacts those providers when the resources are loaded, not only when you follow a link. They receive connection and request information. The avatar proxy does not remove those other resources. See the GitHub statement linked above and the policies of the respective image hosts.
 
 ## Retention of technical data
 
@@ -101,7 +107,7 @@ These services can process information in the United States and other countries 
 
 **GitHub:** its privacy statement identifies GitHub, Inc. or GitHub B.V. as controllers for processing covered by that statement, and describes EU–US Data Privacy Framework participation and standard contractual clauses. GitHub receives the public repository records and, while Pages remains the origin, security-related request data. This personal public repository is not described here as covered by an enterprise customer DPA that has not been verified.
 
-**Gravatar/Automattic:** Gravatar refers to Automattic's privacy policy. That policy identifies Aut O'Mattic A8C Ireland Ltd. for users in Europe and Automattic Inc. for certain additional processing, and describes contractual safeguards for international transfers. [Automattic's terms](https://automattic.com/tos/) expressly include Gravatar and visitors to other websites using its services. **The recipient, role and transfer safeguards for passive avatar requests remain a review item**, including requests from readers without an account. The published terms do not explicitly assign that particular processing or establish that this blog must conclude a separate processor agreement. The [Automattic DPF entry](https://www.dataprivacyframework.gov/participant/4709) checked for this draft names WordPress VIP/Parse.ly data; it does not establish Gravatar coverage for these requests.
+**Gravatar/Automattic:** in the prepared proxy setup, Gravatar receives server-side image requests and any requested commenter's hash rather than a direct browser request from the reader. Its [privacy policy](https://automattic.com/privacy/) identifies Aut O'Mattic A8C Ireland Ltd. for users in Europe and Automattic Inc. for certain additional processing, and describes contractual safeguards for international transfers. [Automattic's terms](https://automattic.com/tos/) include Gravatar. The proxy does not itself establish the exact recipient, role or transfer coverage for these server-side requests, or make hashes anonymous. No provider-specific confirmation has been obtained. The [Automattic DPF entry](https://www.dataprivacyframework.gov/participant/4709) checked for this draft names WordPress VIP/Parse.ly data; it does not establish Gravatar coverage for these requests.
 
 You can ask at the contact address above which transfer safeguards apply and how to obtain a copy. Providers' own processing and contact channels are also described in their linked privacy notices.
 

@@ -14,7 +14,7 @@ module CommentSecurityFilters
   }.freeze
 
   def comment_security_available(_input)
-    %i[safe_comment_markdown safe_comment_url safe_comment_gravatar].all? { |name| respond_to?(name) }
+    %i[safe_comment_markdown safe_comment_url safe_comment_gravatar proxy_comment_avatar].all? { |name| respond_to?(name) }
   end
 
   def preserve_legacy_xml(input, comment_id, comment_slug)
@@ -84,6 +84,20 @@ module CommentSecurityFilters
   def safe_comment_gravatar(input)
     value = input.to_s
     value.match?(/\A(?:[0-9a-f]{32}|[0-9a-f]{64})\z/) ? value : ''
+  end
+
+  def proxy_comment_avatar(input)
+    fragment = Nokogiri::HTML5.fragment(input.to_s)
+    avatars = fragment.css('img.comment__avatar')
+    raise 'Unexpected theme comment avatar markup' unless avatars.length == 1
+
+    avatar = avatars.first
+    match = avatar['src'].to_s.match(/\Ahttps:\/\/www\.gravatar\.com\/avatar\/((?:[0-9a-f]{32}|[0-9a-f]{64})?)\?d=mm&s=80\z/)
+    raise 'Unexpected theme comment avatar URL' unless match
+
+    identifier = match[1].empty? ? 'default' : match[1]
+    avatar['src'] = @context.registers[:site].baseurl.to_s + '/avatars/' + identifier
+    fragment.to_html
   end
 end
 

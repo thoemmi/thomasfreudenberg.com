@@ -13,7 +13,7 @@
     "types:worker": "mkdir -p .wrangler && wrangler types .wrangler/worker-configuration.d.ts",
     "typecheck:worker": "npm run types:worker && tsc -p worker/tsconfig.json",
     "typecheck:infra": "npm run typecheck --workspace=infra",
-    "test:links": "bundle exec htmlproofer --disable-external --no-enforce-https ./_site",
+    "test:links": "bundle exec htmlproofer --disable-external --no-enforce-https --ignore-urls '/^\\/avatars\\/(default|[0-9a-f]{32}|[0-9a-f]{64})$/' ./_site",
     "test:assets": "bundle exec ruby tests/local-assets.rb",
     "test:tooling": "node --test tests/tooling.cjs",
     "test:workflows": "node --test tests/workflows.cjs",
@@ -21,7 +21,7 @@
     "test:comments": "bundle exec ruby tests/comment-form.rb && bundle exec ruby tests/comment-render.rb && bundle exec ruby tests/comment-markdown-roundtrip.rb && bundle exec ruby tests/turnstile-markup.rb && node --test tests/comment-form.cjs tests/turnstile.cjs tests/request-validation.cjs tests/comment-rate-limit.cjs tests/comment-storage.cjs tests/github-auth.cjs tests/github-branch.cjs tests/github-comment.cjs tests/github-pr.cjs tests/github-submission.cjs tests/api-comments.cjs",
     "test:metadata": "bundle exec ruby tests/metadata.rb",
     "test:redirects": "bundle exec ruby tests/redirects.rb",
-    "test:worker": "node --test tests/worker.cjs",
+    "test:worker": "node --test tests/worker.cjs tests/avatar-proxy.cjs",
     "test:preview": "node tests/preview.cjs",
     "test": "npm run lint:markdown && npm run test:tooling && npm run test:workflows && npm run typecheck:worker && npm run typecheck:infra && npm run build && npm run test:links && npm run test:assets && npm run test:search && npm run test:comments && npm run test:metadata && npm run test:redirects && npm run test:worker"
   },

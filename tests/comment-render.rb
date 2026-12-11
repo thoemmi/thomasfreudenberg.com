@@ -12,6 +12,7 @@ def check(condition, message)
 end
 
 root = File.expand_path('..', __dir__)
+check(!File.exist?(File.join(root, '_includes/comment.html')), 'Comments must continue to use the theme include')
 Dir.mktmpdir('comment-render-') do |source|
   %w[_includes/comments-providers _plugins _layouts _posts _data/comments/security-test _data/comments/images-relative-vs-absolute _data/comments/dont-copy-my-referenced-assemblies _data/comments/mixing-c-and-vb-net-in-one-assembly _data/comments/wrong-xml-slug].each do |dir|
     FileUtils.mkdir_p(File.join(source, dir))
@@ -113,14 +114,14 @@ Dir.mktmpdir('comment-render-') do |source|
   check(safe.at_css('.comment__author a')&.[]('href') == 'https://example.org/profile', 'Safe author URL was lost')
   check(safe.at_css('.comment__author a')&.[]('rel') == 'external nofollow', 'Pinned theme comment include was not used')
   expected_hash = Digest::SHA256.hexdigest(comments[1]['email'].downcase.strip)
-  check(unsafe.at_css('.comment__avatar')['src'].include?("/avatar/#{expected_hash}?"), 'SHA-256 Gravatar identifier was not preserved')
-  check(safe.at_css('.comment__avatar')['src'] == 'https://www.gravatar.com/avatar/?d=mm&s=80', 'Empty email must use the theme default avatar')
+  check(unsafe.at_css('.comment__avatar')['src'] == "/avatars/#{expected_hash}", 'SHA-256 Gravatar identifier was not preserved')
+  check(safe.at_css('.comment__avatar')['src'] == '/avatars/default', 'Empty email must use the proxied theme default avatar')
 
   rendered.each do |comment|
     check(!comment.at_css('script, iframe, object, embed, svg'), 'Active content appeared in a new comment')
     check(comment.css('*').none? { |node| node.attribute_nodes.any? { |attribute| attribute.name.downcase.start_with?('on') } }, 'Event handler appeared in a new comment')
     check(comment.css('[href], [src]').none? { |node| [node['href'], node['src']].compact.any? { |url| url.match?(/\A\s*(?:javascript|data|vbscript):/i) } }, 'Unsafe URL appeared in a new comment')
-    check(comment.at_css('.comment__avatar')&.[]('src')&.start_with?('https://www.gravatar.com/avatar/'), 'Gravatar markup missing')
+    check(comment.at_css('.comment__avatar')&.[]('src')&.start_with?('/avatars/'), 'Proxied Gravatar markup missing')
     check(comment.at_css('.comment__date time[datetime]'), 'Comment date markup missing')
   end
   message = unsafe.at_css('[itemprop="text"]')
@@ -226,7 +227,7 @@ Dir.mktmpdir('comment-render-') do |source|
 
   plugin_path = File.join(source, '_plugins/comment_security.rb')
   plugin_source = File.read(plugin_path)
-  %w[safe_comment_markdown safe_comment_url safe_comment_gravatar].each do |filter|
+  %w[safe_comment_markdown safe_comment_url safe_comment_gravatar proxy_comment_avatar].each do |filter|
     File.write(plugin_path, plugin_source + "\nmodule CommentSecurityFilters\n  undef_method :#{filter}\nend\n")
     output, status = Open3.capture2e({ 'JEKYLL_ENV' => 'production' }, 'bundle', 'exec', 'jekyll', 'build',
                                     '--strict_front_matter', '--source', source, '--destination', File.join(source, '_missing_filter'), chdir: root)

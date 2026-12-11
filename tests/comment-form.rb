@@ -13,6 +13,7 @@ forms = 0
 comments_seen = 0
 generic_avatars = 0
 rendered_slugs = []
+avatar_urls = []
 config = YAML.load_file('_config.yml')
 check(config.dig('comments', 'provider') == 'custom', 'Custom comments provider is not enabled')
 check(!config.fetch('comments').key?('staticman'), 'Obsolete Staticman configuration remains')
@@ -38,8 +39,9 @@ paths.each do |path|
   comments.each do |comment|
     image = comment.at_css('.comment__avatar')
     src = image && image['src'].to_s
-    check(src && src.start_with?('https://www.gravatar.com/avatar/'), "Unexpected comment avatar: #{path}")
-    generic_avatars += 1 if src == 'https://www.gravatar.com/avatar/?d=mm&s=80'
+    check(src && src.match?(/\A\/avatars\/(?:default|[0-9a-f]{32}|[0-9a-f]{64})\z/), "Unexpected comment avatar: #{path}")
+    generic_avatars += 1 if src == '/avatars/default'
+    avatar_urls << src
     message = comment.at_css('[itemprop="text"]')
     check(message, "Missing comment message: #{path}")
     check(!message.at_css('script, iframe, object, embed, svg, math'), "Unsafe comment element: #{path}")
@@ -48,6 +50,7 @@ paths.each do |path|
     check(!message.at_css('img'), "Unexpected comment image: #{path}")
     comments_seen += 1
   end
+  check(!page.at_css('img[src*="gravatar.com"], link[href*="gravatar.com"]'), "Direct Gravatar resource remains: #{path}")
   check(form['method'] == 'post' && form['action'] == '/api/comments', "Incorrect form action: #{path}")
   check(form.ancestors.any? { |ancestor| ancestor['id'] == 'static-comments' }, "Form is not in the custom comments provider wrapper: #{path}")
   publication_notice = form.at_css('#comment-publication-notice')
@@ -94,6 +97,12 @@ check(allowed_slugs.sort == rendered_slugs.sort, 'Comment slug list differs from
 check(allowed_slugs.uniq.length == allowed_slugs.length, 'Comment slugs must be unique')
 check(comments_seen >= 478, "Existing rendered comments missing: #{comments_seen}")
 check(generic_avatars >= 403, "Expected generic avatars missing: #{generic_avatars}")
+expected_avatars = Dir.glob('_data/comments/**/*.yml').map do |path|
+  record = YAML.safe_load_file(path, permitted_classes: [Date, Time, Symbol], aliases: false)
+  hash = record['email'].to_s
+  '/avatars/' + (hash.match?(/\A(?:[0-9a-f]{32}|[0-9a-f]{64})\z/) ? hash : 'default')
+end
+check(avatar_urls.sort == expected_avatars.sort, 'Avatar hashes/defaults differ from the unchanged comment records')
 privacy = Nokogiri::HTML(File.read('_site/privacy/index.html'))
 privacy_text = privacy.at_css('.page__content').text.gsub(/\s+/, ' ').strip
 check(privacy_text.include?('These details are public on GitHub before the comment is approved for display in the blog.'), 'Privacy statement must disclose public GitHub submissions before approval')
@@ -128,4 +137,6 @@ exec_page = Nokogiri::HTML(File.read('_site/archive/2006/08/21/mixing-c-and-vb-n
 exec_comment = exec_page.css('.js-comment').find { |comment| comment.text.include?('The command of tag') }
 check(exec_comment&.at_css('[itemprop="text"]')&.text&.include?('The command of tag <exec> not found.'), 'Historical exec tag was not preserved as literal text')
 check(!exec_comment.at_css('exec'), 'Historical exec tag became markup')
-puts "Comment form markup passed: #{forms} articles; #{comments_seen} comments use Gravatar (#{generic_avatars} generic)."
+check(privacy_text.include?('loaded through this website') && privacy_text.include?('Cloudflare Worker at'), 'Privacy statement must describe the avatar proxy')
+check(privacy_text.include?('not a claim that the live website already uses the proxy'), 'Privacy statement must retain the proxy deployment caveat')
+puts "Comment form markup passed: #{forms} articles; #{comments_seen} comments use proxied Gravatar (#{generic_avatars} generic)."
