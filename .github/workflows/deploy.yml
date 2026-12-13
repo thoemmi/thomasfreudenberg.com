@@ -36,10 +36,14 @@ jobs:
 
       - name: Build and validate without deployment credentials
         uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
+        env:
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         with:
           push: never
           inheritEnv: false
+          env: TURNSTILE_SITE_KEY
           runCmd: >-
+            : "${TURNSTILE_SITE_KEY:?Set the public TURNSTILE_SITE_KEY repository variable}" &&
             npm test &&
             npx --no-install wrangler deploy --config wrangler.production.jsonc --dry-run --outdir .wrangler/production &&
             git diff --exit-code -- Gemfile.lock package-lock.json .devcontainer/devcontainer-lock.json

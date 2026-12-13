@@ -19,7 +19,7 @@ check(config.dig('comments', 'provider') == 'custom', 'Custom comments provider 
 check(!config.fetch('comments').key?('staticman'), 'Obsolete Staticman configuration remains')
 check(!config.key?('reCaptcha'), 'Obsolete reCAPTCHA configuration remains')
 check(!File.exist?('staticman.yml'), 'Obsolete staticman.yml remains')
-site_key = config.dig('turnstile', 'site_key').to_s
+site_key = ENV.fetch('TURNSTILE_SITE_KEY', config.dig('turnstile', 'site_key').to_s)
 test_site_keys = %w[1x00000000000000000000AA 2x00000000000000000000AB 1x00000000000000000000BB 2x00000000000000000000BB 3x00000000000000000000FF]
 check(!test_site_keys.include?(site_key), 'Default build must not use a test site key')
 
@@ -75,11 +75,8 @@ paths.each do |path|
   check(form.at_css('#comment-worker-notice[role="status"][aria-live="polite"]'), "Missing notice: #{path}")
   check(!form.at_css('.g-recaptcha'), "Obsolete reCAPTCHA widget: #{path}")
   check(!page.at_css('script[src*="google.com/recaptcha/"]'), "Obsolete reCAPTCHA script: #{path}")
-  if site_key.empty?
-    check(!form.at_css('#comment-turnstile'), "Unexpected Turnstile widget without a site key: #{path}")
-  else
-    check(form.at_css('#comment-turnstile[data-sitekey]')&.[]('data-sitekey') == site_key, "Missing Turnstile widget: #{path}")
-  end
+  widget_keys = form.css('#comment-turnstile').map { |widget| widget['data-sitekey'] }
+  check(widget_keys == (site_key.empty? ? [] : [site_key]), "Unexpected Turnstile widget or site key: #{path}")
   check(!form.at_css('.cf-turnstile'), "Turnstile must not render implicitly: #{path}")
   check(!page.at_css('script[src*="challenges.cloudflare.com"], link[href*="challenges.cloudflare.com"]'), "Turnstile must not contact Cloudflare on page load: #{path}")
   check(form.at_css('noscript')&.text&.include?('requires JavaScript'), "Missing no-JavaScript explanation: #{path}")

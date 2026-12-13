@@ -122,6 +122,8 @@ Keep Worker code/assets/bindings Wrangler-owned and preserve the legacy producti
 
 Use the public `turnstileSiteKey` output for the preview build's `turnstile.site_key`. The public `turnstileHostname` must match the serving hostname and the Worker's `TURNSTILE_HOSTNAME`. The default Jekyll configuration remains unchanged and renders no widget today.
 
+At cutover, first confirm the widget is configured for the production hostname. Hand off only its public site key to the [deployment build](../README.md#website-deployment-prepared-disabled) as the GitHub Actions repository variable `TURNSTILE_SITE_KEY`. Do not copy the current preview-only configuration. Regular builds do not read Pulumi state. A site key change requires a new website build.
+
 `turnstileSecretKey` is a secret stack output, not a client-side value. For the preview, the secret and hostname were piped as JSON to `wrangler versions upload --secrets-file /dev/stdin` in the Dev Container. The temporary upload configuration required all six existing GitHub secrets as well as both Turnstile bindings. Verify the resulting version and unchanged traffic before deploying the exact version ID. Do not use `wrangler secret put`/`bulk` for staging: they deploy immediately.
 
 Pulumi owns the widget and its encrypted state. Wrangler owns Worker bindings/secrets, code, and static-asset versions; normal article/comment builds must not run Pulumi. Rotation must coordinate the widget secret, Pulumi state, and Wrangler binding deliberately; it is not implemented by recreating this protected widget.

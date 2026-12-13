@@ -37,6 +37,28 @@ test('the credential-free build archives only the checked website and bundled Wo
   assert.equal(buildStep.with.push, 'never');
 });
 
+test('only the deployment build forwards the public Turnstile key and requires it inside the container', t => {
+  const build = deployment.jobs.build.steps.find(step => step.uses?.startsWith('devcontainers/ci@'));
+  assert.deepEqual(build.env, { TURNSTILE_SITE_KEY: '${{ vars.TURNSTILE_SITE_KEY }}' });
+  assert.equal(build.with.env, 'TURNSTILE_SITE_KEY');
+  assert.doesNotMatch(JSON.stringify([validation, deployment.jobs.deploy]), /TURNSTILE_SITE_KEY/);
+  assert.doesNotMatch(JSON.stringify([validation, deployment]), /TURNSTILE_SECRET_KEY/);
+
+  const bin = mkdtempSync(join(tmpdir(), 'website-build-test-'));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  writeFileSync(join(bin, 'npm'), '#!/bin/sh\n[ "$1" = test ] && [ -n "$TURNSTILE_SITE_KEY" ] && exit 42\nexit 1\n', { mode: 0o700 });
+  for (const key of [undefined, '', '0x' + 'a'.repeat(22)]) {
+    const result = spawnSync('/bin/sh', ['-c', build.with.runCmd], {
+      env: { PATH: bin, TURNSTILE_SITE_KEY: key }, encoding: 'utf8'
+    });
+    if (key) assert.equal(result.status, 42, 'the npm test stub must receive the key');
+    else {
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /TURNSTILE_SITE_KEY/);
+    }
+  }
+});
+
 test('the actual publish shell passes its token only through the environment and rejects missing configuration', t => {
   const directory = mkdtempSync(join(tmpdir(), 'website-workflow-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
