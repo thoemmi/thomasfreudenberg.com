@@ -268,7 +268,7 @@ Acceptance: the Worker serves the complete static build at a test address withou
 - [x] Verify pull-request creation against GitHub.
 - [x] Prepare a random submission ID that is stable for same-page retries of unchanged form values and validate it at the Worker boundary.
 - [x] Implement and locally test simple retry handling with the same submission ID and matching GitHub branches, YAML files, and PRs, including lost write responses; no additional infrastructure or global concurrency guarantee.
-- [ ] Verify a real repeated submission through the authenticated comment endpoint creates no additional comment or PR.
+- [x] Verify retry handling against a real GitHub comment PR without additional writes. The user accepted the local endpoint test with live GitHub reads on December 13 instead of a second hosted Turnstile submission.
 - [x] Define error responses without internal details; verify the API contract locally for validation, missing configuration, and upstream failures.
 - [x] Document the minimum GitHub App permissions, secure credential storage, undeployed Secret-version preparation, and key-rotation sequence.
 - [x] Stage the GitHub App credentials securely in an inactive preview version; verify the encrypted binding types and that active traffic is unchanged.
@@ -432,6 +432,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Comment retry (December 13, 2026): local workerd at `0a6027f` tested `/api/comments` against the real public GitHub API for [PR #616](https://github.com/thoemmi/thomasfreudenberg.com/pull/616) at `0614552`. Reusing the ID and original fields returned 202; changing the message returned 503. Each attempt issued only two GitHub GETs (PR list and original `_id` YAML). Turnstile and GitHub App authentication were simulated. The user accepted this coverage without a second hosted submission: the form discards the ID after success, so submitting again normally would create a new comment.
 
 Comment YAML (December 13, 2026, local only): new comments use `id`, plain keys and double-quoted values. Retries still recognize existing `_id` records without rewriting them. Dev Container `npm test` (114 comment tests, 478 historical comments) and the Wrangler dry run passed.
 
