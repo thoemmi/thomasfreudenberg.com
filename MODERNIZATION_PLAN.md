@@ -222,7 +222,8 @@ Acceptance: the current Jekyll build is reproducible and complete, with no unexp
 - [ ] Verify absence of browser requests to Gravatar with a network trace and verify effective outgoing IP/header masking. Preview responses and local mocks do not show what Gravatar receives.
 - [ ] After separately approved application, verify the live RUM setting and absence of automatic/manual beacon delivery before removing the migration caveat from the privacy statement. Preparation alone is not live deactivation or deletion of historical data.
 - [ ] Complete and approve the privacy statement before publication: confirm applicable legal bases, provider-log retention and international-transfer arrangements against the actual operation/contracts, then remove the draft notice and recheck activation status. Per the December 10 decision, no additional Gravatar-provider assurance is required; do not present its unresolved specifics as verified. Do not infer consent from comment submission or claim that hashes are anonymous.
-- [ ] Review obsolete social-media links and metadata; make changes only after an explicit decision.
+- [x] Review social-media links and metadata in the rendered site and compare them with the public GitHub profile. December 13: verified all 284 pages and the effect of the two legacy username settings.
+- [x] Apply the approved profile updates: replace Twitter with X, add Mastodon and Bluesky, retain GitHub and LinkedIn, and remove the two unused username settings. Historical article and comment links remain intact.
 - [x] Functionally test search with representative terms against the modernized build and fix the empty `async` result observed in the baseline.
 - [x] Validate the sitemap, feed, Open Graph data, and canonical URLs.
 - [ ] Later content follow-up (requested September 10, 2026): add explicit `description` front matter to blog articles with missing or empty generated Open Graph descriptions. The current audit identifies 21 articles; recheck the list before editing, including articles whose image-only opening paragraph becomes an empty excerpt after HTML stripping. Acceptance: every affected article renders a meaningful, nonempty `og:description` and HTML meta description without changing its body or permalink. This is deferred work, not part of the current metadata-validation change.
@@ -437,6 +438,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Social profiles (December 13, 2026): compared the blog with the [GitHub profile](https://github.com/thoemmi) and confirmed that removing `twitter_username` and `github_username` alone left all 284 HTML pages byte-identical. After approval, verified X, GitHub, Mastodon and Bluesky links and icons in the author profile and footer of all 284 pages. LinkedIn remains in the footer. The homepage JSON-LD lists the website and all five profiles. Outside those link lists and structured data, the parsed HTML was unchanged.
 
 Preview avatars (December 13, 2026): all 478 avatar references on 86 of 232 hosted articles matched the local build (403 defaults, 75 MD5). No direct Gravatar resources were found in article markup. The browser loaded all four JSON.NET avatars from the preview origin at 80×80. `test:preview -- <origin> --avatars-only` verified all seven image URLs without redirects or cookies. A fresh synthetic SHA-256 path returned identical bytes on repeat GET; repeat GET and HEAD reported `HIT` in Düsseldorf. Invalid path/query returned 404/400 with `no-store`. All 12 local proxy tests passed. No full browser network trace or recipient-side header capture.
 

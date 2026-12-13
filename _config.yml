@@ -18,8 +18,6 @@ subtitle: "Confessions of a caffeine addict"
 email: info@thomasfreudenberg.com
 description: >- # this means to ignore newlines until "baseurl:"
   Thomas Freudenberg - Confessions of a caffeine addict
-twitter_username: thoemmi
-github_username: thoemmi
 minimal_mistakes_skin: dark
 search: true
 repository: thoemmi/thomasfreudenberg.com
@@ -81,12 +79,18 @@ author:
     - label: "Website"
       icon: "fas fa-fw fa-link"
       url: "https://thomasfreudenberg.com"
-    - label: "Twitter"
-      icon: "fab fa-fw fa-twitter-square"
-      url: "https://twitter.com/thoemmi"
+    - label: "X"
+      icon: "fab fa-fw fa-x-twitter"
+      url: "https://x.com/thoemmi"
     - label: "GitHub"
       icon: "fab fa-fw fa-github"
       url: "https://github.com/thoemmi"
+    - label: "Mastodon"
+      icon: "fab fa-fw fa-mastodon"
+      url: "https://mastodon.online/@thoemmi"
+    - label: "Bluesky"
+      icon: "fab fa-fw fa-bluesky"
+      url: "https://bsky.app/profile/thomasfreudenberg.com"
     # - label: "Instagram"
     #   icon: "fab fa-fw fa-instagram"
     #   url: "https://instagram.com/"
@@ -95,21 +99,29 @@ social:
   name: Thomas Freudenberg
   links:
     - "https://thomasfreudenberg.com"
-    - "https://twitter.com/thoemmi"
+    - "https://x.com/thoemmi"
     - "https://github.com/thoemmi"
     - "https://www.linkedin.com/in/freudenberg/"
+    - "https://mastodon.online/@thoemmi"
+    - "https://bsky.app/profile/thomasfreudenberg.com"
 
 footer:
   links:
-    - label: "Twitter"
-      icon: "fab fa-fw fa-twitter-square"
-      url: "https://twitter.com/thoemmi"
+    - label: "X"
+      icon: "fab fa-fw fa-x-twitter"
+      url: "https://x.com/thoemmi"
     - label: "GitHub"
       icon: "fab fa-fw fa-github"
       url: "https://github.com/thoemmi"
     - label: "LinkedIn"
       icon: "fab fa-fw fa-linkedin"
       url: "https://www.linkedin.com/in/freudenberg/"
+    - label: "Mastodon"
+      icon: "fab fa-fw fa-mastodon"
+      url: "https://mastodon.online/@thoemmi"
+    - label: "Bluesky"
+      icon: "fab fa-fw fa-bluesky"
+      url: "https://bsky.app/profile/thomasfreudenberg.com"
     # - label: "Instagram"
     #   icon: "fab fa-fw fa-instagram"
     #   url: "https://instagram.com/"
