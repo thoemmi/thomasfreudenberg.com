@@ -276,7 +276,7 @@ Acceptance: the Worker serves the complete static build at a test address withou
 - [x] Implement and locally test the application-level five-attempts-per-minute/IP rate check, including safe errors and form feedback.
 - [x] Inventory accessible Worker settings, environments, and retained versions for namespace collisions; document the snapshot and visibility limits.
 - [x] Repeat the namespace inventory and verify account support, hosted native rate limiting and allowance replenishment on the preview Worker.
-- [ ] Provision and test the separate Cloudflare edge rule through Pulumi; verify zone plan/quota and expression scope, and select an owned nonproduction hostname for its acceptance.
+- [x] Verify the separate comment edge rule's plan, quota and scope with a fresh inventory, isolated Pulumi preview and Cloudflare dry run. Verify a GET can distinguish it from the Worker limiter.
 - [x] Run abuse, error, and happy-path tests.
 - [ ] After merging a comment PR, verify rendering and redeployment.
 
@@ -380,6 +380,7 @@ Acceptance: `main` contains the complete current website history and can be buil
 - [ ] Replace conflicting existing DNS records deliberately in the reviewed Pulumi update.
 - [ ] Verify custom-domain and certificate status.
 - [ ] Verify Apex/`www` behavior according to the decision.
+- [ ] Activate the zone-wide comment rate limit through Pulumi only with cutover approval. Verify blocking and recovery on an approved proxied hostname using the [GET check](infra/README.md#comment-edge-rule-acceptance). The user deferred both to cutover on December 13; `workers.dev` cannot test this rule.
 - [ ] Test the URL matrix, redirects, assets, feed, sitemap, and 404 page against production.
 - [ ] Ensure responses are no longer served by GitHub Pages.
 - [ ] Test a real comment through pull-request creation, then clean it up.
@@ -432,6 +433,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Comment edge rule (December 13, 2026): Free plan, one slot available, no `http_ratelimit` entrypoint. Cloudflare accepted the exact rule (`dry_run=true`, HTTP 200); DNS, routes and rulesets were unchanged. Workers-mode preview: four creates, two proposed route imports, one Analytics update, three unchanged. No apply. The path covers all methods on all 11 proxied hostnames reaching this phase; `preview.thomasfreudenberg.com` had no DNS record and would not isolate activation. Preview GET returned 405. All 37 focused tests passed, including a GET with the Worker allowance exhausted. See [the acceptance procedure](infra/README.md#comment-edge-rule-acceptance).
 
 Comment retry (December 13, 2026): local workerd at `0a6027f` tested `/api/comments` against the real public GitHub API for [PR #616](https://github.com/thoemmi/thomasfreudenberg.com/pull/616) at `0614552`. Reusing the ID and original fields returned 202; changing the message returned 503. Each attempt issued only two GitHub GETs (PR list and original `_id` YAML). Turnstile and GitHub App authentication were simulated. The user accepted this coverage without a second hosted submission: the form discards the ID after success, so submitting again normally would create a new comment.
 

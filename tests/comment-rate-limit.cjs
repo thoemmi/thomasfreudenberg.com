@@ -59,6 +59,10 @@ test('native workerd binding allows five attempts and rejects further ones befor
       assert.equal(result.headers.get('retry-after'), '60');
       assert.deepEqual(await result.json(), { error: 'Too many submission attempts' });
     }
+    const probe = await server.fetch('https://example.test/api/comments', {
+      method: 'GET', headers: { 'CF-Connecting-IP': '192.0.2.44' }
+    });
+    assert.equal(probe.status, 405, 'GET probes for the zone rule must bypass the exhausted Worker limit');
     assert.equal(calls, 5);
     assert.equal((await runtimeRequest('192.0.2.45')).status, 503);
     assert.equal(calls, 6, 'a different client has an independent allowance');

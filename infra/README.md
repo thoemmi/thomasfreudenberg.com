@@ -84,7 +84,17 @@ The project schema supplies three nonsecret defaults. Invalid hosting selection,
 
 The widget uses Managed mode with `no_clearance`, world region, and no Enterprise-only bot-fight/offlabel options. `protect: true` prevents accidental Pulumi deletion/replacement; it does not prevent direct deletion through Cloudflare. Removing protection or rotating the secret requires a deliberate later operation.
 
-Cloudflare's [hostname allowlist](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/) also accepts descendants of each configured hostname. It does not provide exact-host enforcement. Keep the Worker's existing exact `TURNSTILE_HOSTNAME` check and review the hostname before deployment. The separate zone WAF rule still requires an owned test hostname and plan/quota review as documented in the [rate-limit report](../docs/rate-limit-readiness-2026-11-21.md).
+Cloudflare's [hostname allowlist](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/) also accepts descendants of each configured hostname. It does not provide exact-host enforcement. Keep the Worker's existing exact `TURNSTILE_HOSTNAME` check and review the hostname before deployment.
+
+## Comment edge rule acceptance
+
+The [Free plan](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) permits one rule and no host or method filter. The December 13 [dry run](https://developers.cloudflare.com/ruleset-engine/rulesets-api/dry-run/) confirmed capacity, not enforcement. A test subdomain can be a probe target, **not** an activation boundary. The direct `workers.dev` preview is outside the zone. Do not switch to `workers` just for this test: that preview also proposes production domains, redirects, route imports and an Analytics update.
+
+Activation and live verification are deferred to production cutover. After separate approval for zone-wide activation, recheck quota and scope, and use an approved proxied hostname in the zone serving the Worker without a redirect:
+
+1. Establish that `GET /api/comments` returns 405 with `Allow: POST`. The Worker rejects GET before its own limiter, Turnstile or GitHub.
+2. With the edge rule active, send a bounded burst from one IP and Cloudflare location (at most 20 GETs within ten seconds). Stop at the first [429](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-429/). Check the Ray ID and rule attribution in Cloudflare where available. Do not assume the eleventh request is blocked.
+3. Wait at least ten seconds after blocking, then verify 405 returns. If the baseline, attribution or recovery is unclear, leave acceptance open.
 
 ## Adopted Web Analytics: browser RUM deactivation prepared
 
@@ -106,7 +116,7 @@ Private encrypted before/after snapshots of the three-resource correction are re
 
 The [initial November 28 inventory](../docs/cloudflare-resource-inventory-2026-11-28.md) verifies the two known Workers, zero custom domains/widgets/Page Rules, unchanged active versions, and the Free zone plan. After the separately approved token extension, DNS/routes/rulesets now return 200: four Apex/one www proxied A records, two legacy routes, and four managed rulesets. The two target phase entrypoints are explicitly absent (404/code10003). Complete the exact import/declaration assessment before managing these resources; successful read access does not authorize adoption, replacement, creation or activation. See [the access verification](../docs/cloudflare-token-read-extension-2026-11-28.md).
 
-Keep Worker code/assets/bindings Wrangler-owned and preserve the legacy production redirect service. Do not adopt the zone, unrelated DNS, or an unreviewed whole ruleset. The canonical apex and Free-plan zone-wide path scope are explicitly chosen and server-side dry runs are accepted; an owned test hostname, fresh quota/identity review and application approval remain open.
+Keep Worker code/assets/bindings Wrangler-owned and preserve the legacy production redirect service. Do not adopt the zone, unrelated DNS, or an unreviewed whole ruleset. The canonical apex and Free-plan zone-wide path scope are explicitly chosen. The [edge rule](#comment-edge-rule-acceptance) remains inactive until the approved cutover.
 
 ## Handoff and ownership
 
