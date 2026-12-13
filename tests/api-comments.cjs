@@ -112,8 +112,8 @@ test('real API saves normalized public fields and retries the same ID without ne
     assert.equal(mutations(state.calls).length, 3);
     const yaml = Buffer.from(state.content, 'base64').toString('utf8');
     const record = parse(yaml);
-    assert.deepEqual(Object.keys(record).sort(), ['_id', 'date', 'email', 'message', 'name', 'url']);
-    assert.deepEqual({ ...record, date: undefined }, { _id: id, name: 'Café', message: 'Hello 😀\nWorld',
+    assert.deepEqual(Object.keys(record).sort(), ['date', 'email', 'id', 'message', 'name', 'url']);
+    assert.deepEqual({ ...record, date: undefined }, { id, name: 'Café', message: 'Hello 😀\nWorld',
       email: createHash('sha256').update('reader@example.test').digest('hex'), url: 'https://example.test/profile', date: undefined });
     assert.ok(Date.parse(record.date) >= start && Date.parse(record.date) <= end);
     for (const secret of [payload.email.trim(), payload.turnstileToken, 'test-secret', token]) assert.ok(!yaml.includes(secret));

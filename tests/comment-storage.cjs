@@ -33,6 +33,20 @@ test('normalization, SHA-256 and YAML serialization keep private values out of s
   assert.throws(() => serializeComment({ ...record, email: record.email + '\n' }), /Invalid email hash/);
 });
 
+test('new YAML uses plain keys and double-quoted string values, including ambiguous text', async () => {
+  const { serializeComment } = await helpers();
+  const comment = { id: 'test-id', message: '12:45', name: 'No', email: '', url: '', date: '2026-12-13T20:24:37.412Z' };
+  const yaml = serializeComment(comment);
+  assert.equal(yaml, `id: "test-id"
+message: "12:45"
+name: "No"
+email: ""
+url: ""
+date: "2026-12-13T20:24:37.412Z"
+`);
+  assert.deepEqual(readYaml(yaml), comment);
+});
+
 test('empty email stays empty and YAML preserves hostile and Unicode text as strings', async () => {
   const { normalizeComment, prepareComment, serializeComment } = await helpers();
   const input = {
@@ -49,6 +63,6 @@ test('empty email stays empty and YAML preserves hostile and Unicode text as str
 test('server-generated identity and timestamp have the expected format', async () => {
   const { normalizeComment, prepareComment } = await helpers();
   const record = await prepareComment(normalizeComment({ slug: 'article', name: 'Name', message: 'Text' }));
-  assert.match(record._id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.match(record.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.equal(new Date(record.date).toISOString(), record.date);
 });

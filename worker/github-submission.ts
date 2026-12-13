@@ -26,13 +26,13 @@ export async function submitComment(settings: SubmissionSettings): Promise<{ num
         typeof baseBranch !== 'string' || !repositoryPattern.test(baseBranch) ||
         typeof token !== 'string' || !tokenPattern.test(token) ||
         typeof slug !== 'string' || !slugPattern.test(slug) ||
-        !isRecord(comment) || typeof comment._id !== 'string' || !uuidPattern.test(comment._id) ||
+        !isRecord(comment) || typeof comment.id !== 'string' || !uuidPattern.test(comment.id) ||
         (['name', 'message', 'email', 'url', 'date'] as const).some(key => typeof comment[key] !== 'string' || !comment[key].isWellFormed()) ||
         new Date(comment.date).toISOString() !== comment.date ||
         new TextEncoder().encode(serializeComment(comment)).byteLength > 65536) throw unavailable();
 
-    const branch = `comments/${comment._id}`;
-    const path = `_data/comments/${slug}/comment-${comment._id}.yml`;
+    const branch = `comments/${comment.id}`;
+    const path = `_data/comments/${slug}/comment-${comment.id}.yml`;
     const github = githubClient(token);
     const common = { ...settings, branch };
 
@@ -44,7 +44,7 @@ export async function submitComment(settings: SubmissionSettings): Promise<{ num
         if (isRecord(error) && error.status === 404) return false;
         throw error;
       }
-      if (!isRecord(data) || data.type !== 'file' || data.path !== path || data.name !== `comment-${comment._id}.yml` ||
+      if (!isRecord(data) || data.type !== 'file' || data.path !== path || data.name !== `comment-${comment.id}.yml` ||
           typeof data.sha !== 'string' || !shaPattern.test(data.sha) || data.encoding !== 'base64' || typeof data.content !== 'string') throw unavailable();
       const encoded = data.content.replace(/\n/g, '');
       const binary = atob(encoded);
@@ -54,8 +54,9 @@ export async function submitComment(settings: SubmissionSettings): Promise<{ num
       if (document.errors.length || document.warnings.length) throw unavailable();
       const stored: unknown = document.toJS({ maxAliasCount: 0 });
       if (!isRecord(stored) || Object.keys(stored).length !== 6 ||
+          (stored.id ?? stored._id) !== comment.id ||
           typeof stored.date !== 'string' || new Date(stored.date).toISOString() !== stored.date ||
-          (['_id', 'message', 'name', 'email', 'url'] as const).some(key => stored[key] !== comment[key])) throw unavailable();
+          (['message', 'name', 'email', 'url'] as const).some(key => stored[key] !== comment[key])) throw unavailable();
       return true;
     }
 
@@ -94,7 +95,7 @@ export async function submitComment(settings: SubmissionSettings): Promise<{ num
             !Array.isArray(comparison.files) || comparison.files.length !== 0) throw unavailable();
       }
     } else {
-      await createCommentBranch({ owner, repository, baseBranch, token, submissionId: comment._id });
+      await createCommentBranch({ owner, repository, baseBranch, token, submissionId: comment.id });
     }
     const expectedHeadSha = stored ? branchSha! : (await createCommentFile(common)).commitSha;
     return await createCommentPullRequest({ ...common, expectedHeadSha });

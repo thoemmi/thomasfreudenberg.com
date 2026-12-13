@@ -25,10 +25,10 @@ export async function createCommentFile({ owner, repository, branch, token, slug
         typeof branch !== 'string' || !commentBranchPattern.test(branch) ||
         typeof token !== 'string' || !tokenPattern.test(token) ||
         typeof slug !== 'string' || !slugPattern.test(slug) ||
-        !comment || typeof comment !== 'object' || typeof comment._id !== 'string' || !uuidPattern.test(comment._id) ||
+        !comment || typeof comment !== 'object' || typeof comment.id !== 'string' || !uuidPattern.test(comment.id) ||
         (['name', 'message', 'email', 'url', 'date'] as const).some(field => typeof comment[field] !== 'string' || !comment[field].isWellFormed())) throw unavailable();
 
-    const filename = `comment-${comment._id}.yml`;
+    const filename = `comment-${comment.id}.yml`;
     const path = `_data/comments/${slug}/${filename}`;
     const bytes = new TextEncoder().encode(serializeComment(comment));
     if (bytes.byteLength > 65536) throw unavailable();

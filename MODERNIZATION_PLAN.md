@@ -1,6 +1,6 @@
 # Modernization plan for thomasfreudenberg.com
 
-Last updated: December 11, 2026
+Last updated: December 13, 2026
 
 This document is the authoritative work list for modernizing the website. It separates decisions that have already been made, open decision gates, and verifiable implementation steps. A checkbox is only marked complete after its acceptance criterion has been met and documented in the "Evidence" section.
 
@@ -253,7 +253,7 @@ Acceptance: the Worker serves the complete static build at a test address withou
 - [x] Close the decision gates for input limits, rate limits, and preview behavior.
 - [x] Activate the Worker entry point and asset binding, and verify API routing and static/404 request handling together.
 - [x] Connect the comment form to the new `/api/comments` endpoint.
-- [x] Implement and locally test server-side Turnstile token validation; real widget configuration and end-to-end acceptance remain open.
+- [x] Implement and locally test server-side Turnstile token validation.
 - [x] Strictly validate origin, HTTP method, Content-Type, and input fields; safe storage and rendering remain separate acceptance steps.
 - [x] Migrate the Worker to TypeScript with strict local typechecking and use pinned Octokit modules for the prepared GitHub adapters; retain the security regression tests.
 - [x] Normalize comment input, prepare YAML, and safely render comments in local tests.
@@ -261,23 +261,23 @@ Acceptance: the Worker serves the complete static build at a test address withou
 - [x] Connect GitHub App authentication and the retry-aware branch/YAML/PR workflow to `/api/comments`; verify the complete request path locally with mocked external responses.
 - [x] Verify an installation token against GitHub, including the App identity, minimum permissions, and restriction to the single blog repository.
 - [x] Prepare uniquely named comment-branch creation; test locally with mocked GitHub responses.
-- [ ] Verify branch creation against GitHub.
+- [x] Verify branch creation against GitHub.
 - [x] Prepare creation of comment YAML under `_data/comments`; test locally with mocked GitHub responses.
-- [ ] Verify YAML storage against GitHub.
+- [x] Verify YAML storage against GitHub.
 - [x] Prepare pull-request creation with a traceable title and metadata; test locally with mocked GitHub responses.
-- [ ] Verify pull-request creation against GitHub.
+- [x] Verify pull-request creation against GitHub.
 - [x] Prepare a random submission ID that is stable for same-page retries of unchanged form values and validate it at the Worker boundary.
 - [x] Implement and locally test simple retry handling with the same submission ID and matching GitHub branches, YAML files, and PRs, including lost write responses; no additional infrastructure or global concurrency guarantee.
 - [ ] Verify a real repeated submission through the authenticated comment endpoint creates no additional comment or PR.
 - [x] Define error responses without internal details; verify the API contract locally for validation, missing configuration, and upstream failures.
 - [x] Document the minimum GitHub App permissions, secure credential storage, undeployed Secret-version preparation, and key-rotation sequence.
 - [x] Stage the GitHub App credentials securely in an inactive preview version; verify the encrypted binding types and that active traffic is unchanged.
-- [ ] Provision the remaining Worker secrets and verify authentication through the intended active version after activation is authorized.
+- [x] Provision the remaining Worker secrets and verify authentication through the intended active version after activation is authorized.
 - [x] Implement and locally test the application-level five-attempts-per-minute/IP rate check, including safe errors and form feedback.
 - [x] Inventory accessible Worker settings, environments, and retained versions for namespace collisions; document the snapshot and visibility limits.
-- [ ] Verify account support and hosted native rate-limit behavior, including allowance replenishment; repeat the namespace inventory before deployment.
+- [x] Repeat the namespace inventory and verify account support, hosted native rate limiting and allowance replenishment on the preview Worker.
 - [ ] Provision and test the separate Cloudflare edge rule through Pulumi; verify zone plan/quota and expression scope, and select an owned nonproduction hostname for its acceptance.
-- [ ] Run abuse, error, and happy-path tests.
+- [x] Run abuse, error, and happy-path tests.
 - [ ] After merging a comment PR, verify rendering and redeployment.
 
 Acceptance: one anonymous test comment creates exactly one reviewable pull request after Turnstile validation; invalid and excessive requests are rejected.
@@ -303,9 +303,9 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 - [ ] Manage only website-related DNS resources; do not accidentally adopt or delete the zone itself.
 - [x] Prepare the five existing website A records in Pulumi at unchanged values, with discovered IDs and deletion protection; verify the ordinary preview without performing an import or deployment. Actual adoption remains separately gated.
 - [x] Prepare the two existing legacy `/blog/*` Worker routes in Pulumi with discovered IDs, unchanged `redirects` targets and deletion protection; verify both hosting-mode previews without adoption, route writes or Worker deployment.
-- [x] Declare the Turnstile widget locally with required account/hostname configuration; no real widget or hostname is provisioned.
+- [x] Declare the Turnstile widget locally with required account/hostname configuration.
 - [x] Inventory existing Turnstile widgets and review an authenticated preview of the current program; November 21, 2026: no import candidate and only stack/provider/widget creation proposed.
-- [ ] Provision the reviewed widget only after separate approval and a fresh inventory/preview.
+- [x] Provision the reviewed Turnstile widget for the preview hostname after separate approval and a fresh inventory/preview.
 - [x] Close the original Web Analytics `lite` decision gate and prepare a compile-checked existing-site import declaration without wiring it into the entry point; preserve the existing automatic setup and include EU visitors. This historical preparation is superseded by the November 29 global-RUM deactivation decision; adoption remains intact.
 - [x] Verify a separate account-scoped Account Settings Read credential, wire the existing Analytics declaration for preview, and review the actual import/field behavior; November 22: preview proposes an additional update, not a no-change adoption.
 - [x] Trace the Analytics import/update mismatch and verify a safe CLI adoption preview: preserve the generated encrypted explicit provider, supply the missing reviewed inputs, and preview the protected existing-site import without update, replacement, deletion, or Turnstile creation. November 22: exit 0, two metadata creates and one import only; no actual adoption.
@@ -323,8 +323,8 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 - [x] Apply deletion protection to all currently declared critical resources: Analytics, Turnstile, DNS, legacy routes, Custom Domains and rulesets. November 29: both previews verify `protect: true` for each relevant declaration; future additions must retain this protection.
 - [x] Keep the shared token secret when read from runtime environment or encrypted standard provider configuration, and retain secret-marked asynchronous Turnstile outputs; no plaintext secret output.
 - [x] Verify actual Pulumi Cloud resource-state encryption after adoption; provider credential inputs/outputs are encrypted and the default export contains no plaintext API token.
-- [ ] Verify secure Worker handoff with real widget configuration after separately approved provisioning.
-- [x] Document the planned one-time transfer of Worker secrets with Wrangler; execution remains a separate acceptance step.
+- [x] Verify secure Worker handoff with real widget configuration on the preview hostname.
+- [x] Document the one-time transfer of Worker secrets with Wrangler; production provisioning remains separate.
 - [x] Review every proposed operation: before RUM deactivation preparation, November 29 default preview was import7 (DNS5/routes2)/create1 widget/same3; workers-mode preview was import2 legacy routes/create5 (domains2/rulesets2/widget1)/same3. The new default preview is import7/create1/update1 Analytics (`enabled` only)/same2, without diagnostics/replacements/deletions. Workers mode was not rerun for this change; it shares the Analytics declaration. No proposed adoption, creation or update is approved for application.
 - [x] Document encrypted state export as a recovery option; private encrypted backups were captured before November 22 adoption and before/after November 28 correction. No backup-restoration/recovery drill was performed.
 - [ ] Do not run `pulumi up` against production before the cutover phase is approved.
@@ -432,6 +432,16 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Comment YAML (December 13, 2026, local only): new comments use `id`, plain keys and double-quoted values. Retries still recognize existing `_id` records without rewriting them. Dev Container `npm test` (114 comment tests, 478 historical comments) and the Wrangler dry run passed.
+
+Comment acceptance (December 13, 2026): a single real submission on the preview JSON.NET article passed Turnstile and produced [PR #616](https://github.com/thoemmi/thomasfreudenberg.com/pull/616) from `jekyllblogcomments[bot]` against unchanged `gh-pages`. The branch and sole new YAML file use the same submission ID. Verified the six expected fields, text and emoji, empty email and URL, and timestamp at `0614552`. The PR was left open and unmerged. A repeated authenticated submission and post-merge rendering are separate, unverified cases.
+
+Preview activation (December 13, 2026): [Validate](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/49155659304) passed on `cefdc1f`. No rate-limit namespace conflict in the four accessible versions, no Custom Domains and no preview routes in the production zone. Built 232 forms with the real preview site key. Uploaded via Wrangler with required secret inheritance and a private stdin pipe; verified all six GitHub and both Turnstile secret bindings before directing 100% of preview traffic to `cd2bc8d2-72af-4c7b-bf8f-228aa1e9aec5` (previously `0e760741-9a0f-4f6e-8a70-255f05d000c3`). No secret appeared in upload output or logs.
+
+Hosted checks: 704 assets matched byte-for-byte; 283 canonical pages, 565 aliases, custom 404s, search and validators passed. The comment endpoint rejected wrong methods (405), origins (403), media types (415), invalid fields, unknown posts and missing/invalid tokens (400). Namespace `110231` is configured for five attempts per 60 seconds. In Düsseldorf, nine rapid invalid-token attempts reached verification, the tenth returned 429 with `Retry-After: 60`, and a later attempt reached verification again. This is approximate native limiting, not a strict quota or acceptance of the separate zone rule.
+
+Preview Turnstile (December 13, 2026): Cloudflare listed zero widgets. Both `--target` and `--exclude` still proposed seven imports on `cefdc1f`, so the approved [Pulumi update](https://app.pulumi.com/thoemmi/thomasfreudenberg-com/prod/updates/3) used the saved plan from isolated signed `c857a1c` with the identical widget declaration. One created, three unchanged. Cloudflare confirmed one Managed widget with `no_clearance` for `thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev` only. Verified deletion protection, encrypted secret in state and stack output, and private before/after backups. The isolated preview now shows no changes; the current branch also keeps the widget unchanged. No imports, Analytics change, Worker handoff or deployment.
 
 Same-origin Gravatar proxy (December 11, 2026): added `/avatars/<MD5-or-SHA256>` and `/avatars/default` to the existing Worker and both Wrangler configurations, with no infrastructure, dependency or secret changes. The theme comment include remains in use; a validated post-render filter rewrites only its avatar URL and fails closed if unavailable or if the expected theme markup changes. All 478 avatars match unchanged comment records (403 generic). Only fixed 80px Gravatar requests are allowed, with fresh server headers, masked forwarding IPs, no redirected fetches, a five-second fetch/body deadline and a 256 KiB raster-response limit. Responses discard upstream headers/cookies; success uses one-day browser and data-center-local Worker caching, while errors are noncacheable and never redirect to Gravatar. [Cloudflare header semantics](https://developers.cloudflare.com/fundamentals/reference/http-headers/) and [Cache API behavior](https://developers.cloudflare.com/workers/runtime-apis/cache/) informed the boundaries; Gravatar also documents a [server-side proxy](https://support.gravatar.com/gravatar-enhanced-wordpress-plugin/#proxy).
 

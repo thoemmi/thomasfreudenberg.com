@@ -17,7 +17,7 @@ export interface NormalizedComment {
 }
 
 export interface CommentRecord {
-  _id: string;
+  id: string;
   message: string;
   name: string;
   email: string;
@@ -40,7 +40,7 @@ export async function prepareComment(input: NormalizedComment, { id = crypto.ran
   const digest = input.email ? await crypto.subtle.digest('SHA-256', emailBytes) : null;
   const emailHash = digest ? Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('') : '';
   return {
-    _id: id,
+    id,
     message: input.message,
     name: input.name,
     email: emailHash,
@@ -51,8 +51,12 @@ export async function prepareComment(input: NormalizedComment, { id = crypto.ran
 
 export function serializeComment(comment: CommentRecord): string {
   // Explicit field selection ensures a submitted address or token cannot be serialized.
-  const { _id, message, name, email, url, date } = comment;
+  const { id, message, name, email, url, date } = comment;
   if (typeof email !== 'string' || (email && !/^[0-9a-f]{64}(?![\s\S])/.test(email))) throw new TypeError('Invalid email hash');
-  return stringify({ _id, message, name, email, url, date }, { defaultStringType: 'QUOTE_DOUBLE', lineWidth: 0 })
+  return stringify({ id, message, name, email, url, date }, {
+    defaultKeyType: 'PLAIN',
+    defaultStringType: 'QUOTE_DOUBLE',
+    lineWidth: 0
+  })
     .replace(/\u0085/g, '\\u0085').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }

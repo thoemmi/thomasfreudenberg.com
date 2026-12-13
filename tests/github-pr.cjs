@@ -78,7 +78,7 @@ test('workerd creates one PR using only the fixed GitHub request contract and pu
 });
 
 test('the PR adapter verifies the actual commit returned by the YAML file adapter', async () => {
-  const comment = { _id: id, message: 'Hello 😀', name: 'Reader', email: '', url: '', date: '2026-11-01T12:00:00.000Z' };
+  const comment = { id, message: 'Hello 😀', name: 'Reader', email: '', url: '', date: '2026-11-01T12:00:00.000Z' };
   const expectedPath = `_data/comments/${settings.slug}/comment-${id}.yml`;
   for (const matches of [true, false]) {
     let calls = 0;

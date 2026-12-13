@@ -6,7 +6,7 @@ const { createTestHarness } = require('wrangler');
 const server = createTestHarness({ workers: [{ configPath: './tests/fixtures/github-comment.wrangler.jsonc' }] });
 const id = '01234567-89ab-4cde-8fab-0123456789ab';
 const comment = {
-  _id: id, message: 'First line\nformat: hacked\n---\n!!ruby/object:Foo\nGrüße 😀\u0085\u2028\u2029',
+  id, message: 'First line\nformat: hacked\n---\n!!ruby/object:Foo\nGrüße 😀\u0085\u2028\u2029',
   name: 'Jäne "Quoted"', email: 'ab'.repeat(32), url: 'https://example.com/', date: '2026-11-01T12:00:00.000Z'
 };
 const settings = {
@@ -120,7 +120,7 @@ test('invalid settings, path traversal, branches, UUIDs and private email fail b
     ...['', 123, 'secret with spaces', 'secret\r\nHeader: x', 'nul\u0000token', 'ä', 'delete\u007f'].map(token => ({ token })),
     ...[null, [], 'comment', {}].map(value => ({ comment: value })),
     ...['', 123, '../other', `${id}/other`, id.replace('-4cde-', '-5cde-'), id.replace('-8fab-', '-7fab-'), `${id}\n`]
-      .map(_id => ({ comment: { ...comment, _id } })),
+      .map(id => ({ comment: { ...comment, id } })),
     ...[null, 123, 'private@example.invalid', 'a'.repeat(63), 'a'.repeat(65), 'g'.repeat(64)]
       .map(email => ({ comment: { ...comment, email } })),
     ...['message', 'name', 'url', 'date'].flatMap(field => [null, 123, {}, [], '\ud800', '\udfff']

@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
 const { createTestHarness } = require('wrangler');
+const { stringify } = require('yaml');
 
 const server = createTestHarness({ workers: [{ configPath: './tests/fixtures/github-submission.wrangler.jsonc' }] });
 const id = '01234567-89ab-4cde-8fab-0123456789ab';
@@ -10,7 +11,7 @@ const fileSha = 'b2'.repeat(20);
 const blobSha = 'c3'.repeat(20);
 const settings = { owner: 'test-owner', repository: 'test_repository.github', baseBranch: 'main',
   token: 'ghs_local_submission_test_only', slug: 'article',
-  comment: { _id: id, message: 'Hello 😀', name: 'Reader', email: '', url: '', date: '2026-11-01T12:00:00.000Z' } };
+  comment: { id, message: 'Hello 😀', name: 'Reader', email: '', url: '', date: '2026-11-01T12:00:00.000Z' } };
 const path = `_data/comments/${settings.slug}/comment-${id}.yml`;
 const url = `https://github.com/${settings.owner}/${settings.repository}/pull/42`;
 const repo = { full_name: `${settings.owner}/${settings.repository}` };
@@ -107,6 +108,18 @@ test('initial submission creates once; identical retry preserves original date w
   });
 });
 
+test('a retry recognizes a previous quoted _id record without rewriting it', async () => {
+  const { state, handler } = mock();
+  const { id, ...fields } = settings.comment;
+  const legacy = stringify({ _id: id, ...fields }, { defaultStringType: 'QUOTE_DOUBLE' });
+  state.content = Buffer.from(legacy).toString('base64');
+  state.pull = pr();
+  await withFetch(handler, async () => {
+    assert.deepEqual((await run()).value, { number: 42, url });
+    assert.deepEqual(mutations(state.calls), []);
+  });
+});
+
 for (const lost of ['POST /git/refs', `PUT /contents/${path}`, 'POST /pulls']) {
   test(`lost ${lost} response is not retried automatically and user retry resumes`, async () => {
     const { state, handler } = mock();
@@ -173,7 +186,7 @@ test('ambiguous and malformed existing pull requests fail closed', async () => {
 test('invalid runtime settings fail before any network request', async () => {
   const cases = [{ owner: '../owner' }, { repository: 'other/repo' }, { baseBranch: '../main' },
     { token: 'bad token' }, { slug: '../article' }, { comment: null },
-    { comment: { ...settings.comment, _id: 'invalid' } },
+    { comment: { ...settings.comment, id: 'invalid' } },
     { comment: { ...settings.comment, message: 7 } },
     { comment: { ...settings.comment, email: 'not-a-hash' } },
     { comment: { ...settings.comment, date: 'invalid' } }];
@@ -188,13 +201,12 @@ test('altered or malformed stored comments fail without writes', async () => {
   const { state, handler } = mock();
   await withFetch(handler, async () => {
     assert.equal((await run()).status, 200);
-    const original = Buffer.from(state.content, 'base64').toString('utf8');
+    const changed = fields => stringify({ ...settings.comment, ...fields });
     const variants = [
-      original.replace(id, '11234567-89ab-4cde-8fab-0123456789ab'),
-      original.replace('Hello 😀', 'Different'), original.replace('Reader', 'Different'),
-      original.replace('"email": ""', '"email": "' + 'a'.repeat(64) + '"'),
-      original.replace('"url": ""', '"url": "https://example.com/"'),
-      original.replace('2026-11-01T12:00:00.000Z', 'not-a-date'),
+      changed({ id: '11234567-89ab-4cde-8fab-0123456789ab' }), changed({ _id: id }),
+      changed({ message: 'Different' }), changed({ name: 'Different' }),
+      changed({ email: 'a'.repeat(64) }), changed({ url: 'https://example.com/' }),
+      changed({ date: 'not-a-date' }),
       'invalid: [yaml', Buffer.from([0xc3, 0x28])
     ];
     for (const text of variants) {
