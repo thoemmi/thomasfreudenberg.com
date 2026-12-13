@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Visual Studio 2005 Beta 1... almost'
+description: "I started downloading eight CD images for Visual Studio 2005 Beta 1. Three days later, I spotted the single DVD image I’d wanted all along."
 date: 2004-07-01 06:19:00 +02
 comments: true
 disqus_identifier: 416

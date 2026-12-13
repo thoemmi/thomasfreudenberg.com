@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Beyond Compare 2.4'
+description: "Beyond Compare 2.4 is out. My favorite diff tool compares more than source files, including FTP folders, archives and even pictures."
 date: 2006-03-08 01:04:00 +01
 comments: true
 disqus_identifier: 14325

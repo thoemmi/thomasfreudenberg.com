@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Broken Start Menu'
+description: "My Windows Start menu sometimes goes black and refuses to open submenus. Could Logitech’s webcam software be the culprit?"
 date: 2005-01-06 22:48:00 +01
 comments: true
 disqus_identifier: 467

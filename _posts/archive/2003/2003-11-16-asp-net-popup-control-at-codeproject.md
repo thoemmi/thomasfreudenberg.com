@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'ASP.NET Popup Control at CodeProject'
+description: "Tomas Petricek’s ASP.NET popup control on CodeProject, with a demo and a side-by-side look at how it renders in different browsers."
 date: 2003-11-16 05:17:00 +01
 comments: true
 disqus_identifier: 275

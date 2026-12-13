@@ -226,7 +226,8 @@ Acceptance: the current Jekyll build is reproducible and complete, with no unexp
 - [x] Apply the approved profile updates: replace Twitter with X, add Mastodon and Bluesky, retain GitHub and LinkedIn, and remove the two unused username settings. Historical article and comment links remain intact.
 - [x] Functionally test search with representative terms against the modernized build and fix the empty `async` result observed in the baseline.
 - [x] Validate the sitemap, feed, Open Graph data, and canonical URLs.
-- [ ] Later content follow-up (requested September 10, 2026): add explicit `description` front matter to blog articles with missing or empty generated Open Graph descriptions. The current audit identifies 21 articles; recheck the list before editing, including articles whose image-only opening paragraph becomes an empty excerpt after HTML stripping. Acceptance: every affected article renders a meaningful, nonempty `og:description` and HTML meta description without changing its body or permalink. This is deferred work, not part of the current metadata-validation change.
+- [x] Recheck missing descriptions and test proposed English summaries in an isolated build. December 13: all 21 affected articles start with an image-only paragraph.
+- [x] Add the 21 approved `description` fields to the article front matter and verify nonempty `og:description` and HTML meta descriptions without changing article bodies or permalinks.
 - [x] Preserve all existing `.aspx` and other redirects in the new build.
 - [x] Check internal links and assets automatically.
 - [x] Verify a custom 404 page on the future hosting platform.
@@ -438,6 +439,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Article descriptions (December 13, 2026): after an isolated trial on `d9e65ce` and content approval, added one front matter line to each of 21 articles. Both rendered descriptions matched the approved text exactly on all 21. All 284 pages now have matching, nonempty HTML and Open Graph descriptions. Across 706 output files only those meta tags and the feed generation timestamp changed. Links, assets, metadata, search, redirects and comment-form checks passed. The separate `og:image` warning remains.
 
 Social profiles (December 13, 2026): compared the blog with the [GitHub profile](https://github.com/thoemmi) and confirmed that removing `twitter_username` and `github_username` alone left all 284 HTML pages byte-identical. After approval, verified X, GitHub, Mastodon and Bluesky links and icons in the author profile and footer of all 284 pages. LinkedIn remains in the footer. The homepage JSON-LD lists the website and all five profiles. Outside those link lists and structured data, the parsed HTML was unchanged.
 

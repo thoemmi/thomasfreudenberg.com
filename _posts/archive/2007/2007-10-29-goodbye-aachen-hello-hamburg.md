@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Goodbye Aachen, Hello Hamburg'
+description: "After eight years at Cycos, I’m moving from Aachen to Hamburg to join Proximity as a senior software developer."
 date: 2007-10-29 11:02:00 +01
 comments: true
 disqus_identifier: 44355

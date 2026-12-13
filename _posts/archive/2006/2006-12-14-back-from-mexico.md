@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Back from Mexico'
+description: "Two weeks in Mexico went by in a flash, with a visit to Chichén Itzá, snorkeling in cenotes and more December rain than I expected."
 date: 2006-12-14 09:33:00 +01
 comments: true
 disqus_identifier: 18518
