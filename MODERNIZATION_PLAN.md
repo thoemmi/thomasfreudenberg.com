@@ -278,6 +278,7 @@ Acceptance: the Worker serves the complete static build at a test address withou
 - [x] Repeat the namespace inventory and verify account support, hosted native rate limiting and allowance replenishment on the preview Worker.
 - [x] Verify the separate comment edge rule's plan, quota and scope with a fresh inventory, isolated Pulumi preview and Cloudflare dry run. Verify a GET can distinguish it from the Worker limiter.
 - [x] Run abuse, error, and happy-path tests.
+- [x] Verify a real comment PR in an isolated local build, including the production bundle, existing comments and both Worker YAML formats.
 - [ ] After merging a comment PR, verify rendering and redeployment.
 
 Acceptance: one anonymous test comment creates exactly one reviewable pull request after Turnstile validation; invalid and excessive requests are rejected.
@@ -347,6 +348,7 @@ Optional later reproducibility follow-up (November 21, 2026): the user explicitl
 - [x] Run the Jekyll build, Markdown validation, and relevant link/integrity checks. Complete local validation and hosted run [46208610516](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/46208610516) pass, including 284 HTML files and 540 internal links.
 - [x] Prepare a deployment workflow for changes to `main`, disabled by an explicit repository-variable gate, with a credential-free Dev Container build and artifact-only production publish step. Local syntax, full validation, production dry-run and byte-identical artifact/bundle replay pass; live setup/acceptance remains separate.
 - [x] Apply the separately approved full-SHA exceptions for `actions/upload-artifact` 7.0.2 and `actions/download-artifact` 8.0.2. API readback confirms exactly the original three plus those two references from `deploy.yml`; broad GitHub/verified-creator allowances remain disabled and unrelated settings are unchanged.
+- [ ] Supply the public production Turnstile site key to the deployment build and verify that the checked artifact contains it on every comment form. Keep the secret Worker-only. The default build currently cannot submit comments.
 - [ ] Accept hosted build/artifact transfer and production publication only after the separately approved Action exceptions, Environment/credential setup and cutover prerequisites.
 - [ ] Build the deployment artifact exactly once and publish it with Wrangler.
 - [ ] Restrict the Cloudflare deployment token to the Worker and required account. Use an account-owned token with `Editor` only for `thomasfreudenberg-com`, without product-wide, delete, DNS or route permissions. Cloudflare requires that Worker to exist first; November 29 API inventory and exact HTTP404/code10007 confirm it does not. The user explicitly deferred this token until the separately approved initial Worker creation on November 29; do not use an account-wide workaround or an unapproved bootstrap deployment.
@@ -433,6 +435,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Local comment release check (December 13, 2026): exported `80301bf` and only the verified YAML from [PR #616](https://github.com/thoemmi/thomasfreudenberg.com/pull/616) at `0614552` into a temporary directory. The JSON.NET article gained exactly `#comment5` with the expected author, timestamp, emoji and default avatar; its four earlier comments were unchanged. Re-rendering the current serializer's `id` record in memory gave identical comment HTML. Local workerd served both builds with HTTP 200. The candidate passed `npm test` (479 comments, 114 comment tests, 26 Worker tests) and the production Wrangler dry run; the packaged article matched the build. The default artifact lacks the Turnstile widget. No merge or deployment occurred.
 
 Comment edge rule (December 13, 2026): Free plan, one slot available, no `http_ratelimit` entrypoint. Cloudflare accepted the exact rule (`dry_run=true`, HTTP 200); DNS, routes and rulesets were unchanged. Workers-mode preview: four creates, two proposed route imports, one Analytics update, three unchanged. No apply. The path covers all methods on all 11 proxied hostnames reaching this phase; `preview.thomasfreudenberg.com` had no DNS record and would not isolate activation. Preview GET returned 405. All 37 focused tests passed, including a GET with the Worker allowance exhausted. See [the acceptance procedure](infra/README.md#comment-edge-rule-acceptance).
 
