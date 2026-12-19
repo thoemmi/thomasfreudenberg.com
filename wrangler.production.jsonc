@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "thomasfreudenberg-com",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Match the preview policy, but keep its attempts out of the production counter.
+  "ratelimits": [{
+    "name": "COMMENT_RATE_LIMITER",
+    "namespace_id": "110232",
+    "simple": { "limit": 5, "period": 60 }
+  }],
+  // Pulumi owns Custom Domains and zone rules. The legacy routes stay external.
+  "assets": {
+    "directory": "./_site",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/comments", "/avatars", "/avatars/*"]
+  }
+}

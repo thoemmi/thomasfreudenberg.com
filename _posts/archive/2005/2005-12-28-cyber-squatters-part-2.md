@@ -24,7 +24,7 @@ I wrote two weeks ago that [a cyber squatter registered my domain thomasfreudenb
 <div style="padding:0.5em;margin-left:2em;background-color:#fff0f0;">Hi Thomas,<br /><br />We would like to recoup the $60.00 US Dollars that was spent acquiring the domain. We accept money orders or a certified check. Please let me know if you are interested.<br /><br />Thank you,<br />Shelly</div>
 <br/>
 
-This conversation happened about two weeks ago. Since a couple of hours I'm the owner of **thomasfreudenberg.com** again. ([Jayson](?U=http%3a%2f%2fjaysonknight.com%2fblog) already [noticed](/archive/2005/12/10/cyber-squatters-suck/) ![](/files/archive/smiley_wink.gif))
+This conversation happened about two weeks ago. Since a couple of hours I'm the owner of **thomasfreudenberg.com** again. ([Jayson](?U=http%3a%2f%2fjaysonknight.com%2fblog) already [noticed](/archive/2005/12/10/cyber-squatters-suck/) 😉)
 
-One final question remains: which of the two domains **thomasfreudenberg.com** and **thomas-freudenberg.com** should I keep up with? ![](/files/archive/smiley_doh.gif)
+One final question remains: which of the two domains **thomasfreudenberg.com** and **thomas-freudenberg.com** should I keep up with? 🤦
 

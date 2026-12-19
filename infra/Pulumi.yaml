@@ -1,0 +1,23 @@
+name: thomasfreudenberg-com
+description: Website infrastructure; Turnstile, Web Analytics, and staged DNS or Worker Custom Domains.
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+    packagemanager: npm
+backend:
+  url: https://api.pulumi.com
+requiredPulumiVersion: "=3.277.0"
+config:
+  domainName:
+    type: string
+    default: thomasfreudenberg.com
+    description: Existing zone and chosen canonical apex hostname, used to discover its account, zone ID, and Analytics site.
+  commentHostname:
+    type: string
+    default: thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev
+    description: Reviewed lowercase hostname for the comment form, without a scheme, port, path, or wildcard.
+  websiteHosting:
+    type: string
+    default: github-pages
+    description: Staged hosting transition, not a toggle. github-pages retains the original combined preview. See docs/dns-cutover.md for isolated adoption, www-first cutover and apex-first recovery. Each change needs a separate review.

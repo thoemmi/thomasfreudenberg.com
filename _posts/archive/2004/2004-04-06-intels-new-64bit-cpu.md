@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Intel''s new 64bit CPU'
+description: "A 64-bit Intel prototype with the AMD logo crossed out? A hardware joke from the t-break forums."
 date: 2004-04-06 04:01:00 +02
 comments: true
 disqus_identifier: 372

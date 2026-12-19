@@ -1,0 +1,111 @@
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Enable only after separate cutover approval and production Environment setup.
+    if: github.repository == 'thoemmi/thomasfreudenberg.com' && vars.WEBSITE_DEPLOYMENT_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js for CI tooling
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install pinned Dev Container CLI
+        run: npm install --global @devcontainers/cli@0.91.0
+
+      - name: Build and validate without deployment credentials
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
+        env:
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        with:
+          push: never
+          inheritEnv: false
+          env: TURNSTILE_SITE_KEY
+          runCmd: >-
+            : "${TURNSTILE_SITE_KEY:?Set the public TURNSTILE_SITE_KEY repository variable}" &&
+            npm test &&
+            npx --no-install wrangler deploy --config wrangler.production.jsonc --dry-run --outdir .wrangler/production &&
+            git diff --exit-code -- Gemfile.lock package-lock.json .devcontainer/devcontainer-lock.json
+
+      - name: Package the checked website and Worker bundle
+        run: >-
+          tar --create --gzip --file "$RUNNER_TEMP/website.tar.gz"
+          _site .wrangler/production/index.js .wrangler/production/index.js.map
+
+      - name: Retain the deployment artifact
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/website.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  deploy:
+    needs: build
+    if: github.repository == 'thoemmi/thomasfreudenberg.com' && vars.WEBSITE_DEPLOYMENT_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://thomasfreudenberg.com
+    steps:
+      - name: Check out the same source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js for locked Wrangler
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install locked deployment tooling without credentials
+        run: npm ci
+
+      - name: Download this build's artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/website-artifact
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Extract the checked website and Worker bundle
+        run: tar --extract --gzip --file "$RUNNER_TEMP/website-artifact/website.tar.gz"
+
+      - name: Publish without rebuilding the website or Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_LOG_SANITIZE: 'true'
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]; then
+            echo '::error::Configure the production Cloudflare credential and account before enabling deployment.'
+            exit 1
+          fi
+          npx --no-install wrangler deploy .wrangler/production/index.js --config wrangler.production.jsonc --no-bundle

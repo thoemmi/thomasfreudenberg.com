@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Process Explorer v10 released'
+description: "Process Explorer 10 adds saved column sets, a Restart command for processes and a way to suspend individual threads."
 date: 2006-02-13 02:45:00 +01
 comments: true
 disqus_identifier: 13786

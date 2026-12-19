@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Virtual PC 2007 released'
+description: "Virtual PC 2007 puts virtual machines in My Documents by default. The myvirtualmachines environment variable lets me keep them on another drive."
 date: 2007-02-20 12:07:00 +01
 comments: true
 disqus_identifier: 22666
