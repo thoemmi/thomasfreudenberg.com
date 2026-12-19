@@ -1,18 +1,17 @@
 import * as cloudflare from '@pulumi/cloudflare';
 import * as pulumi from '@pulumi/pulumi';
 import { declareExistingWebAnalytics } from './web-analytics';
-import { declareExistingWebsiteDns } from './website-dns';
-import { declareWebsiteWorkerDomains } from './worker-domains';
+import { hostingStage } from './hosting';
+import { declareWebsiteHosts } from './website-dns';
 import { declareWebsiteRules } from './website-rules';
-import { declareExistingLegacyRoutes } from './legacy-routes';
+import { prepareLegacyRoutes } from './legacy-routes';
 
 const config = new pulumi.Config();
 const domainName = config.require('domainName');
 const hostname = config.require('commentHostname');
 const websiteHosting = config.get('websiteHosting') ?? 'github-pages';
-if (websiteHosting !== 'github-pages' && websiteHosting !== 'workers') {
-  throw new pulumi.RunError('websiteHosting must be github-pages or workers. Switching to workers requires a separately approved DNS cutover.');
-}
+const hosting = hostingStage(websiteHosting);
+const adopt = websiteHosting === 'github-pages' || websiteHosting === 'adopt';
 
 for (const [name, value] of Object.entries({ domainName, commentHostname: hostname })) {
   if (value !== value.trim() || value.length > 253 || !value.includes('.') ||
@@ -61,19 +60,14 @@ async function configureInfrastructure() {
     throw new pulumi.RunError('Analytics lookup returned an invalid site ID.');
   }
 
-  // Resolve all lookup results before declaring managed infrastructure.
-  // Preserve the existing redirect service in both hosting modes.
-  await declareExistingLegacyRoutes({ domainName, zoneId: zone.id, provider });
-  // Custom Domains own their DNS; never declare the old A records alongside them.
-  if (websiteHosting === 'github-pages') {
-    await declareExistingWebsiteDns({ domainName, zoneId: zone.id, provider });
-  } else {
-    // Wrangler must publish this separate production Worker before an approved cutover.
-    declareWebsiteWorkerDomains({ domainName, accountId, zoneId: zone.id, service: pulumi.getProject(), provider });
-  }
-  // The legacy feed redirect must run before /blog/* reaches the old redirect Worker.
-  declareWebsiteRules({ domainName, zoneId: zone.id, provider, workersHosting: websiteHosting === 'workers' });
-  declareExistingWebAnalytics({ accountId, zoneId: zone.id, provider });
+  const website = { domainName, zoneId: zone.id, provider, adopt };
+  const declareLegacyRoutes = await prepareLegacyRoutes(website);
+  await declareWebsiteHosts({
+    ...website, hosting, accountId, service: pulumi.getProject(), commentHostname: hostname
+  });
+  declareLegacyRoutes();
+  declareWebsiteRules({ ...website, hosting });
+  declareExistingWebAnalytics({ accountId, zoneId: zone.id, provider, adoptionOnly: websiteHosting === 'adopt' });
   return new cloudflare.TurnstileWidget('comment-turnstile', {
     accountId,
     name: `${pulumi.getProject()}-${pulumi.getStack()}-comments`,

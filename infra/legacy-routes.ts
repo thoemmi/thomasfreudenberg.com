@@ -1,11 +1,12 @@
 import * as cloudflare from '@pulumi/cloudflare';
 import * as pulumi from '@pulumi/pulumi';
 
-export async function declareExistingLegacyRoutes(settings: {
+export async function prepareLegacyRoutes(settings: {
   domainName: string;
   zoneId: string;
+  adopt: boolean;
   provider: cloudflare.Provider;
-}): Promise<cloudflare.WorkersRoute[]> {
+}) {
   const { domainName, zoneId, provider } = settings;
   const definitions = [
     { resourceName: 'legacy-blog-apex', pattern: `${domainName}/blog/*` },
@@ -24,14 +25,14 @@ export async function declareExistingLegacyRoutes(settings: {
     return { ...definition, id: matches[0].id };
   });
 
-  return reviewed.map(route => new cloudflare.WorkersRoute(route.resourceName, {
+  // Wait for the website inventory checks before registering any routes.
+  return () => reviewed.map(route => new cloudflare.WorkersRoute(route.resourceName, {
     zoneId,
     pattern: route.pattern,
     script: 'redirects'
   }, {
     provider,
     protect: true,
-    // Remove only after a separately approved adoption; never create replacement routes.
-    import: `${zoneId}/${route.id}`
+    import: settings.adopt ? `${zoneId}/${route.id}` : undefined
   }));
 }

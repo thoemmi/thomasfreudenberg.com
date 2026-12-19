@@ -1,14 +1,16 @@
 import * as cloudflare from '@pulumi/cloudflare';
+import type { Hosting } from './hosting';
 
 export function declareWebsiteRules(settings: {
   domainName: string;
   zoneId: string;
   provider: cloudflare.Provider;
-  workersHosting: boolean;
+  hosting: Hosting;
 }): cloudflare.Ruleset[] {
-  const { domainName, zoneId, provider, workersHosting } = settings;
-  return [
-    new cloudflare.Ruleset('website-canonical-redirect', {
+  const { domainName, zoneId, provider, hosting: { redirects, rateLimit } } = settings;
+  const rules: cloudflare.Ruleset[] = [];
+  if (redirects !== 'off') {
+    rules.push(new cloudflare.Ruleset('website-canonical-redirect', {
       zoneId,
       name: 'Website canonical redirect',
       kind: 'zone',
@@ -26,7 +28,7 @@ export function declareWebsiteRules(settings: {
             targetUrl: { value: `https://${domainName}/feed.xml` }
           }
         }
-      }, ...(workersHosting ? [{
+      }, ...(redirects !== 'rss' ? [{
         ref: 'www_to_apex',
         description: 'Redirect www to the HTTPS apex, preserving path and query.',
         enabled: true,
@@ -40,8 +42,10 @@ export function declareWebsiteRules(settings: {
           }
         }
       }] : [])]
-    }, { provider, protect: true }),
-    ...(workersHosting ? [new cloudflare.Ruleset('comment-edge-rate-limit', {
+    }, { provider, protect: redirects !== 'release' }));
+  }
+  if (rateLimit !== 'off') {
+    rules.push(new cloudflare.Ruleset('comment-edge-rate-limit', {
       zoneId,
       name: 'Comment API rate limit',
       kind: 'zone',
@@ -60,6 +64,7 @@ export function declareWebsiteRules(settings: {
           requestsToOrigin: false
         }
       }]
-    }, { provider, protect: true })] : [])
-  ];
+    }, { provider, protect: rateLimit !== 'release' }));
+  }
+  return rules;
 }

@@ -1,0 +1,167 @@
+// Offline Pulumi declarations only. No CLI, stack, credentials or provider requests.
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { runtime } = require('@pulumi/pulumi');
+require('ts-node').register({ project: 'infra/tsconfig.json', transpileOnly: true });
+const { hostingStage } = require('../infra/hosting.ts');
+const { prepareLegacyRoutes } = require('../infra/legacy-routes.ts');
+const { declareWebsiteHosts } = require('../infra/website-dns.ts');
+const { declareWebsiteRules } = require('../infra/website-rules.ts');
+
+const apex = 'example.com';
+const www = 'www.' + apex;
+const zoneId = 'c'.repeat(32);
+const service = 'site';
+const record = (name, n) => ({
+  id: (name === www ? 'a' : 'b').repeat(29) + n, type: 'A', name,
+  content: `185.199.${n}.153`, ttl: 1, proxied: true
+});
+const pages = [record(www, 109), ...[108, 109, 110, 111].map(n => record(apex, n))];
+const domain = hostname => ({ hostname, zoneId, service, enabled: true, previewsEnabled: false });
+
+async function plan(stage, { dns = pages, domains = [], scripts = [{ id: service, hasAssets: true }],
+  commentHostname = apex } = {}) {
+  const hosting = hostingStage(stage);
+  const resources = {};
+  await runtime.setMocks({
+    call({ token, inputs }) {
+      switch (token.split(':').pop()) {
+        case 'getWorkersRoutes': return { results: [apex, '*.' + apex].map((host, i) => ({
+          id: String(i + 1).repeat(32), pattern: host + '/blog/*', script: 'redirects'
+        })) };
+        case 'getDnsRecords': return { results: dns.filter(r => r.name === inputs.name.exact) };
+        case 'getWorkersCustomDomains': return { results: domains };
+        case 'getWorkersScripts': return { results: scripts };
+        default: throw new Error('Unexpected lookup: ' + token);
+      }
+    },
+    newResource: ({ name, inputs }) => ({ id: name, state: inputs })
+  });
+  let rejected;
+  await runtime.runInPulumiStack(async () => {
+    runtime.registerStackTransformation(({ name, props, opts }) => {
+      const inputs = Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
+      resources[name] = { props: inputs, protect: opts.protect, id: opts.import };
+    });
+    const settings = { hosting, domainName: apex, accountId: 'account', service, zoneId, commentHostname, adopt: stage === 'adopt' };
+    const declareLegacyRoutes = await prepareLegacyRoutes(settings);
+    // Let Pulumi finish its stack outputs before propagating expected guard failures.
+    try {
+      await declareWebsiteHosts(settings);
+    } catch (error) {
+      rejected = error;
+      return;
+    }
+    declareLegacyRoutes();
+    declareWebsiteRules(settings);
+  });
+  if (rejected) {
+    assert.deepEqual(resources, {});
+    throw rejected;
+  }
+  return resources;
+}
+
+const wwwRecord = 'website-www';
+const apexRecords = [108, 109, 110, 111].map(n => 'website-apex-' + n);
+const wwwDomain = 'website-www-domain';
+const apexDomain = 'website-apex-domain';
+const redirects = 'website-canonical-redirect';
+const limit = 'comment-edge-rate-limit';
+
+test('adoption keeps the five protected addresses and both legacy routes without creating rules', async () => {
+  const adopted = await plan('adopt');
+  assert.equal(Object.keys(adopted).length, 7);
+  for (const [i, name] of ['legacy-blog-apex', 'legacy-blog-subdomains'].entries()) {
+    assert.equal(adopted[name].id, zoneId + '/' + String(i + 1).repeat(32));
+    assert.equal(adopted[name].protect, true);
+    assert.equal(adopted[name].props.script, 'redirects');
+  }
+  for (const [i, name] of [wwwRecord, ...apexRecords].entries()) {
+    const { id, ...dns } = pages[i];
+    assert.deepEqual(adopted[name], { props: { ...dns, zoneId }, protect: true, id: zoneId + '/' + id });
+  }
+});
+
+test('each step changes only the intended resources; reverse the actual sequence back to Pages', async () => {
+  let previous = await plan('pages');
+  const initial = previous;
+  async function step(stage, ...changed) {
+    // Feed the previous declarations back as the live inventory.
+    const props = Object.values(previous).map(r => r.props);
+    const dns = props.filter(p => p.type === 'A').map(p => pages.find(r => r.name === p.name && r.content === p.content));
+    const domains = props.filter(p => p.hostname);
+    const next = await plan(stage, { dns, domains });
+    const untouched = obj => Object.fromEntries(Object.entries(obj).filter(([name]) => !changed.includes(name)));
+    assert.deepEqual(untouched(next), untouched(previous), stage);
+    for (const name of changed) {
+      assert.notDeepEqual(next[name], previous[name], stage + ': ' + name);
+      if (!next[name]) assert.equal(previous[name].protect, false, 'protected deletion at ' + stage);
+      if (!previous[name]) assert.equal(next[name].protect, true, 'unprotected creation at ' + stage);
+    }
+    for (const r of Object.values(next)) assert.equal(r.id, undefined, 'unexpected import at ' + stage);
+    previous = next;
+  }
+  await step('redirects', redirects);
+  assert.deepEqual(previous[redirects].props.rules.map(r => r.ref), ['legacy_rss_to_feed', 'www_to_apex']);
+  await step('release-www-dns', wwwRecord);
+  await step('detach-www', wwwRecord);
+  await step('www-worker', wwwDomain);
+  await step('rate-limit', limit);
+  await step('release-apex-dns', ...apexRecords);
+  await step('detach-apex', ...apexRecords);
+  await step('workers', apexDomain);
+  assert.deepEqual(Object.keys(previous).sort(),
+    [wwwDomain, apexDomain, redirects, limit, 'legacy-blog-apex', 'legacy-blog-subdomains'].sort());
+  await step('release-apex-domain', apexDomain);
+  await step('detach-apex', apexDomain);
+  await step('restore-apex', ...apexRecords);
+  await step('release-rate-limit', limit);
+  await step('www-worker', limit);
+  await step('release-www-domain', wwwDomain);
+  await step('detach-www', wwwDomain);
+  await step('restore-www', wwwRecord);
+  await step('release-redirects', redirects);
+  await step('pages', redirects);
+  assert.deepEqual(previous, initial);
+});
+
+test('a partially removed apex can be restored without touching www or reimporting survivors', async () => {
+  const domains = [domain(www)];
+  const restored = await plan('restore-apex', { dns: pages.slice(2, 4), domains });
+  const healthy = await plan('rate-limit', { dns: pages.slice(1), domains });
+  assert.deepEqual(restored, healthy);
+  assert.equal(restored[wwwDomain].protect, true);
+  for (const name of apexRecords) {
+    assert.equal(restored[name].id, undefined);
+    assert.equal(restored[name].protect, true);
+  }
+  await assert.rejects(plan('rate-limit', { dns: pages.slice(2), domains }), /Missing Pages/);
+  await assert.rejects(plan('restore-apex', { dns: [], domains: [...domains, domain(apex)] }), /Detach/);
+});
+
+test('stop before taking over a nonempty hostname or releasing DNS without a production target', async () => {
+  await assert.rejects(plan('unknown'), /Invalid websiteHosting/);
+  await assert.rejects(plan('workers'), /existing binding/);
+  await assert.rejects(plan('www-worker'), /empty hostname/);
+  await assert.rejects(plan('release-www-dns', { commentHostname: 'preview.example.com' }), /Turnstile/);
+  await assert.rejects(plan('detach-www', { scripts: [] }), /production Worker/);
+  await assert.rejects(plan('www-worker', {
+    dns: pages.slice(1), scripts: [{ id: service, hasAssets: false }]
+  }), /production Worker/);
+  await assert.rejects(plan('detach-www', {
+    dns: pages.slice(1), domains: [{ ...domain(www), service: 'foreign' }]
+  }), /owner/);
+});
+
+test('refuse unexpected DNS addresses, changed settings and truncated inventories even in recovery', async () => {
+  for (const extra of [
+    { ...pages[0], type: 'CNAME' }, { ...pages[0], type: 'AAAA' },
+    { ...pages[0], proxied: false }, { ...pages[0], ttl: 300 },
+    { ...pages[0], content: '192.0.2.1' }
+  ]) {
+    await assert.rejects(plan('restore-www', { dns: [extra, ...pages.slice(1)] }), /DNS/);
+  }
+  await assert.rejects(plan('detach-www', { dns: [...pages, pages[0]] }), /Duplicate/);
+  await assert.rejects(plan('adopt', { dns: [...pages, ...Array(1000).fill(pages[1])] }), /Incomplete/);
+});

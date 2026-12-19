@@ -305,7 +305,8 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 - [ ] After verified replacement and explicit cleanup approval, remove obsolete ignored configuration entries and consider revoking the old per-feature tokens; preserve both existing credentials unchanged until then.
 - [x] Inspect the current Cloudflare account role and Wrangler scopes, and check the Turnstile dashboard inventory; document the remaining API-access limitation.
 - [x] Complete the website inventory and identify import candidates in both hosting modes. December 19: five A records only in GitHub Pages mode, two legacy routes in both modes. See the [scope assessment](infra/README.md#remaining-resource-inventory). No imports approved.
-- [ ] Before cutover, agree how to retire the five GitHub Pages A records and confirm exclusive ownership of the two legacy routes. Review the [proposed sequence](docs/dns-cutover.md#proposed-sequence); keep the zone, unrelated DNS and managed rulesets outside Pulumi.
+- [x] Isolate the seven protected imports in the `adopt` stage. December 19: authenticated preview with a private encrypted config copy showed five DNS and two route imports, four unchanged resources and no other operations. No imports executed.
+- [ ] Before cutover, approve actual adoption and retirement of the five GitHub Pages A records and confirm exclusive ownership of the two legacy routes. Review the [proposed sequence](docs/dns-cutover.md#proposed-sequence); keep the zone, unrelated DNS and managed rulesets outside Pulumi.
 - [x] Prepare the five existing website A records in Pulumi at unchanged values, with discovered IDs and deletion protection; verify the ordinary preview without performing an import or deployment. Actual adoption remains separately gated.
 - [x] Prepare the two existing legacy `/blog/*` Worker routes in Pulumi with discovered IDs, unchanged `redirects` targets and deletion protection; verify both hosting-mode previews without adoption, route writes or Worker deployment.
 - [x] Declare the Turnstile widget locally with required account/hostname configuration.
@@ -379,7 +380,8 @@ Acceptance: `main` contains the complete current website history and can be buil
 ## Phase 10: Production cutover
 
 - [x] Prepare the [DNS cutover and rollback runbook](docs/dns-cutover.md). December 19: rechecked Pages build `514947b`, five proxied A records and both legacy routes. All 13 read-only `github-pages` probes passed live. The `redirects` and `workers` checks passed with simulated edge redirects; a lost query was rejected. No cutover or recovery was executed.
-- [ ] Agree the maintenance and rollback limits. Implement and rehearse the approved per-host Pulumi transition and missing-record recovery before releasing any DNS protection.
+- [x] Implement [staged hosting](infra/hosting.ts) with separate release, detach, bind and restore operations. December 19: infrastructure typecheck and all five [offline tests](tests/dns-cutover.cjs) pass, including the www-first sequence, reverse recovery, partial DNS loss and conflict checks. No real DNS or binding changes tested.
+- [ ] Agree the maintenance and rollback limits, verify permissions and production prerequisites, and review the actual stage previews against fresh state before releasing protection.
 - [ ] Recheck the maintenance and rollback procedure immediately before cutover.
 - [ ] Accept the final complete build at the Worker test address.
 - [ ] Accept the comment flow at the test address.
@@ -400,6 +402,11 @@ Acceptance: the production domain is served entirely by the Cloudflare Worker, a
 
 ## Phase 11: Cleanup and operations documentation
 
+Start migration cleanup only after production acceptance and the agreed GitHub Pages fallback period. Keep the recovery path intact until then.
+
+- [ ] Replace the staged Pulumi program with the steady production configuration. Remove `websiteHosting`, `infra/hosting.ts`, Pages DNS/restore logic, one-time imports, adoption-only Analytics handling and temporary protection switches. Preserve resource identities, deletion protection, both Custom Domains, active routes, rules, Turnstile and Analytics.
+- [ ] Verify a clean production preview before and after the refactor (`pulumi preview --expect-no-changes`). Stop on any proposed operation; do not apply changes to make the cleanup pass.
+- [ ] Remove `tests/dns-cutover.cjs` and transitional hosting probes. Keep production smoke checks, legacy redirect coverage and fixtures still used by tests.
 - [ ] Remove GitHub Pages files and settings that are no longer needed.
 - [ ] Remove `CNAME` only if it is demonstrably unnecessary for the new operation.
 - [ ] Review any remaining obsolete Staticman, reCAPTCHA, and Google Analytics remnants after cutover.
@@ -409,6 +416,7 @@ Acceptance: the production domain is served entirely by the Cloudflare Worker, a
 - [ ] Document the update and restore process for Pulumi state.
 - [ ] Close the dependency-update decision gate and implement the selected solution.
 - [ ] Run a final build, link test, and production smoke test.
+- [ ] Move lasting operational guidance into the READMEs. Once all required work is closed, retire the cutover runbook, migration-only reports and this plan from the working tree. Update references in `AGENTS.md`, Jekyll configuration and documentation; verify links and tests again.
 
 Acceptance: the repository contains only active or deliberately retained mechanisms and has a concise, current operations guide.
 

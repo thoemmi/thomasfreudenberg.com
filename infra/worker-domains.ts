@@ -1,22 +1,38 @@
 import * as cloudflare from '@pulumi/cloudflare';
+import * as pulumi from '@pulumi/pulumi';
 
-export function declareWebsiteWorkerDomains(settings: {
-  domainName: string;
+interface WorkerSettings {
   accountId: string;
   zoneId: string;
   service: string;
   provider: cloudflare.Provider;
-}): cloudflare.WorkersCustomDomain[] {
-  const { domainName, accountId, zoneId, service, provider } = settings;
-  return [
-    { resourceName: 'website-apex-domain', hostname: domainName },
-    { resourceName: 'website-www-domain', hostname: `www.${domainName}` }
-  ].map(domain => new cloudflare.WorkersCustomDomain(domain.resourceName, {
+}
+
+const maxItems = 1000;
+
+export async function websiteDomains({ accountId, zoneId, provider }: WorkerSettings) {
+  const { results } = await cloudflare.getWorkersCustomDomains({ accountId, zoneId, maxItems }, { provider });
+  if (results.length >= maxItems) throw new pulumi.RunError('Incomplete Custom Domain inventory.');
+  return results;
+}
+
+export async function requireProductionWorker({ accountId, service, provider }: WorkerSettings) {
+  const { results } = await cloudflare.getWorkersScripts({ accountId, maxItems }, { provider });
+  if (results.length >= maxItems || results.filter(s => s.id === service && s.hasAssets).length !== 1) {
+    throw new pulumi.RunError(`Expected the deployed production Worker ${service} with assets before switching DNS.`);
+  }
+}
+
+export function declareWebsiteWorkerDomain(
+  { accountId, zoneId, service, provider }: WorkerSettings,
+  host: 'www' | 'apex', hostname: string, protect: boolean
+) {
+  return new cloudflare.WorkersCustomDomain(`website-${host}-domain`, {
     accountId,
     zoneId,
-    hostname: domain.hostname,
+    hostname,
     service,
     enabled: true,
     previewsEnabled: false
-  }, { provider, protect: true }));
+  }, { provider, protect });
 }
