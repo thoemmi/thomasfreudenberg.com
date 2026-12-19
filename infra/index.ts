@@ -4,7 +4,7 @@ import { declareExistingWebAnalytics } from './web-analytics';
 import { hostingStage } from './hosting';
 import { declareWebsiteHosts } from './website-dns';
 import { declareWebsiteRules } from './website-rules';
-import { prepareLegacyRoutes } from './legacy-routes';
+import { verifyLegacyRoutes } from './legacy-routes';
 
 const config = new pulumi.Config();
 const domainName = config.require('domainName');
@@ -60,12 +60,11 @@ async function configureInfrastructure() {
     throw new pulumi.RunError('Analytics lookup returned an invalid site ID.');
   }
 
-  const website = { domainName, zoneId: zone.id, provider, adopt };
-  const declareLegacyRoutes = await prepareLegacyRoutes(website);
+  const website = { domainName, zoneId: zone.id, provider };
+  await verifyLegacyRoutes(website);
   await declareWebsiteHosts({
-    ...website, hosting, accountId, service: pulumi.getProject(), commentHostname: hostname
+    ...website, adopt, hosting, accountId, service: pulumi.getProject(), commentHostname: hostname
   });
-  declareLegacyRoutes();
   declareWebsiteRules({ ...website, hosting });
   declareExistingWebAnalytics({ accountId, zoneId: zone.id, provider, adoptionOnly: websiteHosting === 'adopt' });
   return new cloudflare.TurnstileWidget('comment-turnstile', {

@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const { runtime } = require('@pulumi/pulumi');
 require('ts-node').register({ project: 'infra/tsconfig.json', transpileOnly: true });
 const { hostingStage } = require('../infra/hosting.ts');
-const { prepareLegacyRoutes } = require('../infra/legacy-routes.ts');
+const { verifyLegacyRoutes } = require('../infra/legacy-routes.ts');
 const { declareWebsiteHosts } = require('../infra/website-dns.ts');
 const { declareWebsiteRules } = require('../infra/website-rules.ts');
 
@@ -18,17 +18,18 @@ const record = (name, n) => ({
 });
 const pages = [record(www, 109), ...[108, 109, 110, 111].map(n => record(apex, n))];
 const domain = hostname => ({ hostname, zoneId, service, enabled: true, previewsEnabled: false });
+const legacyRoutes = [apex, '*.' + apex].map((host, i) => ({
+  id: String(i + 1).repeat(32), pattern: host + '/blog/*', script: 'redirects'
+}));
 
-async function plan(stage, { dns = pages, domains = [], scripts = [{ id: service, hasAssets: true }],
+async function plan(stage, { dns = pages, routes = legacyRoutes, domains = [], scripts = [{ id: service, hasAssets: true }],
   commentHostname = apex } = {}) {
   const hosting = hostingStage(stage);
   const resources = {};
   await runtime.setMocks({
     call({ token, inputs }) {
       switch (token.split(':').pop()) {
-        case 'getWorkersRoutes': return { results: [apex, '*.' + apex].map((host, i) => ({
-          id: String(i + 1).repeat(32), pattern: host + '/blog/*', script: 'redirects'
-        })) };
+        case 'getWorkersRoutes': return { results: routes };
         case 'getDnsRecords': return { results: dns.filter(r => r.name === inputs.name.exact) };
         case 'getWorkersCustomDomains': return { results: domains };
         case 'getWorkersScripts': return { results: scripts };
@@ -43,16 +44,16 @@ async function plan(stage, { dns = pages, domains = [], scripts = [{ id: service
       const inputs = Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
       resources[name] = { props: inputs, protect: opts.protect, id: opts.import };
     });
-    const settings = { hosting, domainName: apex, accountId: 'account', service, zoneId, commentHostname, adopt: stage === 'adopt' };
-    const declareLegacyRoutes = await prepareLegacyRoutes(settings);
+    const settings = { hosting, domainName: apex, accountId: 'account', service, zoneId, commentHostname,
+      adopt: stage === 'adopt' || stage === 'github-pages' };
     // Let Pulumi finish its stack outputs before propagating expected guard failures.
     try {
+      await verifyLegacyRoutes(settings);
       await declareWebsiteHosts(settings);
     } catch (error) {
       rejected = error;
       return;
     }
-    declareLegacyRoutes();
     declareWebsiteRules(settings);
   });
   if (rejected) {
@@ -69,18 +70,24 @@ const apexDomain = 'website-apex-domain';
 const redirects = 'website-canonical-redirect';
 const limit = 'comment-edge-rate-limit';
 
-test('adoption keeps the five protected addresses and both legacy routes without creating rules', async () => {
+test('only the five protected Pages addresses are import candidates in either preview', async () => {
   const adopted = await plan('adopt');
-  assert.equal(Object.keys(adopted).length, 7);
-  for (const [i, name] of ['legacy-blog-apex', 'legacy-blog-subdomains'].entries()) {
-    assert.equal(adopted[name].id, zoneId + '/' + String(i + 1).repeat(32));
-    assert.equal(adopted[name].protect, true);
-    assert.equal(adopted[name].props.script, 'redirects');
-  }
+  assert.equal(Object.keys(adopted).length, 5);
+  const baseline = await plan('github-pages');
+  assert.deepEqual(Object.keys(baseline).sort(), [wwwRecord, ...apexRecords, redirects].sort());
   for (const [i, name] of [wwwRecord, ...apexRecords].entries()) {
     const { id, ...dns } = pages[i];
     assert.deepEqual(adopted[name], { props: { ...dns, zoneId }, protect: true, id: zoneId + '/' + id });
+    assert.deepEqual(baseline[name], adopted[name]);
   }
+});
+
+test('read-only route checks reject missing, duplicate, retargeted or truncated inventories', async () => {
+  const [root, wildcard] = legacyRoutes;
+  for (const routes of [[root], [wildcard], [...legacyRoutes, root], [root, { ...wildcard, script: 'other' }]]) {
+    await assert.rejects(plan('adopt', { routes }), /Expected one existing route/);
+  }
+  await assert.rejects(plan('pages', { routes: Array(1000).fill(root) }), /incomplete inventory/);
 });
 
 test('each step changes only the intended resources; reverse the actual sequence back to Pages', async () => {
@@ -111,8 +118,7 @@ test('each step changes only the intended resources; reverse the actual sequence
   await step('release-apex-dns', ...apexRecords);
   await step('detach-apex', ...apexRecords);
   await step('workers', apexDomain);
-  assert.deepEqual(Object.keys(previous).sort(),
-    [wwwDomain, apexDomain, redirects, limit, 'legacy-blog-apex', 'legacy-blog-subdomains'].sort());
+  assert.deepEqual(Object.keys(previous).sort(), [wwwDomain, apexDomain, redirects, limit].sort());
   await step('release-apex-domain', apexDomain);
   await step('detach-apex', apexDomain);
   await step('restore-apex', ...apexRecords);

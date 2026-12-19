@@ -17,7 +17,7 @@ export function declareExistingWebAnalytics(settings: {
     lite: false
   }, {
     provider: settings.provider,
-    // The isolated DNS/route adoption must not also switch off RUM.
+    // The isolated DNS adoption must not also switch off RUM.
     ignoreChanges: settings.adoptionOnly ? ['enabled'] : undefined,
     protect: true
   });

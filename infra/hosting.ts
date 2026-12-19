@@ -10,7 +10,7 @@ export interface Hosting {
 }
 
 const stages = {
-  // Keep the original default preview. Only adopt isolates the seven imports.
+  // Only adopt isolates the five DNS imports from the RSS and Analytics changes.
   'github-pages':        { www: 'pages',          apex: 'pages',          redirects: 'rss',     rateLimit: 'off' },
   adopt:                 { www: 'pages',          apex: 'pages',          redirects: 'off',     rateLimit: 'off' },
   pages:                 { www: 'pages',          apex: 'pages',          redirects: 'off',     rateLimit: 'off' },
