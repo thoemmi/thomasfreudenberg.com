@@ -20,12 +20,20 @@ test('production preserves the tested runtime without managing public hostnames 
   assert.notEqual(production.name, preview.name);
   assert.equal(production.workers_dev, false);
   assert.equal(production.preview_urls, false);
-  for (const key of ['main', 'compatibility_date', 'compatibility_flags', 'assets', 'ratelimits']) {
+  for (const key of ['main', 'compatibility_date', 'compatibility_flags', 'assets']) {
     assert.deepEqual(production[key], preview[key], key);
   }
   assert.equal(production.route, undefined);
   assert.ok(!production.routes?.length);
   assert.equal(existsSync('_site/wrangler.production.jsonc'), false);
+});
+
+test('preview and production enforce the same comment limit with independent counters', () => {
+  const preview = unstable_readConfig({ config: './wrangler.jsonc' });
+  const production = unstable_readConfig({ config: './wrangler.production.jsonc' });
+  const policy = { name: 'COMMENT_RATE_LIMITER', simple: { limit: 5, period: 60 } };
+  assert.deepEqual(preview.ratelimits, [{ ...policy, namespace_id: '110231' }]);
+  assert.deepEqual(production.ratelimits, [{ ...policy, namespace_id: '110232' }]);
 });
 
 test('the complete build fits the Workers Free static asset limits', t => {
