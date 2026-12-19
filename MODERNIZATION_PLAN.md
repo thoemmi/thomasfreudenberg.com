@@ -305,7 +305,7 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 - [ ] After verified replacement and explicit cleanup approval, remove obsolete ignored configuration entries and consider revoking the old per-feature tokens; preserve both existing credentials unchanged until then.
 - [x] Inspect the current Cloudflare account role and Wrangler scopes, and check the Turnstile dashboard inventory; document the remaining API-access limitation.
 - [x] Complete the website inventory and identify import candidates in both hosting modes. December 19: five A records only in GitHub Pages mode, two legacy routes in both modes. See the [scope assessment](infra/README.md#remaining-resource-inventory). No imports approved.
-- [ ] Before cutover, agree how to retire the five GitHub Pages A records and confirm exclusive ownership of the two legacy routes. Keep the zone, unrelated DNS and managed rulesets outside Pulumi.
+- [ ] Before cutover, agree how to retire the five GitHub Pages A records and confirm exclusive ownership of the two legacy routes. Review the [proposed sequence](docs/dns-cutover.md#proposed-sequence); keep the zone, unrelated DNS and managed rulesets outside Pulumi.
 - [x] Prepare the five existing website A records in Pulumi at unchanged values, with discovered IDs and deletion protection; verify the ordinary preview without performing an import or deployment. Actual adoption remains separately gated.
 - [x] Prepare the two existing legacy `/blog/*` Worker routes in Pulumi with discovered IDs, unchanged `redirects` targets and deletion protection; verify both hosting-mode previews without adoption, route writes or Worker deployment.
 - [x] Declare the Turnstile widget locally with required account/hostname configuration.
@@ -378,20 +378,22 @@ Acceptance: `main` contains the complete current website history and can be buil
 
 ## Phase 10: Production cutover
 
+- [x] Prepare the [DNS cutover and rollback runbook](docs/dns-cutover.md). December 19: rechecked Pages build `514947b`, five proxied A records and both legacy routes. All 13 read-only `github-pages` probes passed live. The `redirects` and `workers` checks passed with simulated edge redirects; a lost query was rejected. No cutover or recovery was executed.
+- [ ] Agree the maintenance and rollback limits. Implement and rehearse the approved per-host Pulumi transition and missing-record recovery before releasing any DNS protection.
 - [ ] Recheck the maintenance and rollback procedure immediately before cutover.
 - [ ] Accept the final complete build at the Worker test address.
 - [ ] Accept the comment flow at the test address.
 - [ ] Inventory the live Cloudflare and GitHub state again in read-only mode.
 - [ ] Create or import supporting Pulumi resources.
 - [ ] Publish the production-ready Worker with Wrangler.
-- [ ] Replace conflicting existing DNS records deliberately in the reviewed Pulumi update.
+- [ ] Replace conflicting existing DNS records in the approved stages, checking each host before proceeding.
 - [ ] Verify custom-domain and certificate status.
 - [ ] Verify Apex/`www` behavior according to the decision.
 - [ ] Activate the zone-wide comment rate limit through Pulumi only with cutover approval. Verify blocking and recovery on an approved proxied hostname using the [GET check](infra/README.md#comment-edge-rule-acceptance). The user deferred both to cutover on December 13; `workers.dev` cannot test this rule.
 - [ ] Test the URL matrix, redirects, assets, feed, sitemap, and 404 page against production.
 - [ ] Ensure responses are no longer served by GitHub Pages.
 - [ ] Test a real comment through pull-request creation, then clean it up.
-- [ ] Disable GitHub Pages only after successful acceptance.
+- [ ] Disable GitHub Pages only after successful acceptance, expiry of the agreed fallback period and explicit approval.
 - [ ] Document rollback values and the actual cutover time.
 
 Acceptance: the production domain is served entirely by the Cloudflare Worker, all defined checks pass, and a documented rollback path exists.
