@@ -114,7 +114,14 @@ Private encrypted before/after snapshots of the three-resource correction are re
 
 ## Remaining resource inventory
 
-The [initial November 28 inventory](../docs/cloudflare-resource-inventory-2026-11-28.md) verifies the two known Workers, zero custom domains/widgets/Page Rules, unchanged active versions, and the Free zone plan. After the separately approved token extension, DNS/routes/rulesets now return 200: four Apex/one www proxied A records, two legacy routes, and four managed rulesets. The two target phase entrypoints are explicitly absent (404/code10003). Complete the exact import/declaration assessment before managing these resources; successful read access does not authorize adoption, replacement, creation or activation. See [the access verification](../docs/cloudflare-token-read-extension-2026-11-28.md).
+The December 19, 2026 read-only check supersedes the [initial inventory](../docs/cloudflare-resource-inventory-2026-11-28.md). The protected Analytics site and the preview Turnstile widget already match the stack by identity. Neither needs another import. The only Workers are `redirects` and the preview service. No website Custom Domains, Page Rules or entrypoints for Single Redirects or rate limiting were found.
+
+| Existing Cloudflare resources | GitHub Pages mode | Workers mode |
+| --- | --- | --- |
+| Four apex A records and one www A record (all proxied, TTL 1) | Five possible imports with unchanged values | No A-record imports. Review the DNS transition before binding either Custom Domain. |
+| Apex and wildcard subdomain `/blog/*` routes to `redirects` | Two possible imports | Same two possible imports |
+
+These are candidates, not an instruction to import. If the five records are adopted first, their deletion protection requires a separate transition before switching modes. Confirm no other deployment manages the legacy routes before adopting them. An ordinary update is not an import-only step: even the default mode also proposes the feed redirect and RUM deactivation.
 
 Keep Worker code/assets/bindings Wrangler-owned and preserve the legacy production redirect service. Do not adopt the zone, unrelated DNS, or an unreviewed whole ruleset. The canonical apex and Free-plan zone-wide path scope are explicitly chosen. The [edge rule](#comment-edge-rule-acceptance) remains inactive until the approved cutover.
 

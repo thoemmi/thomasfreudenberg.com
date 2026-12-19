@@ -1,6 +1,6 @@
 # Modernization plan for thomasfreudenberg.com
 
-Last updated: December 13, 2026
+Last updated: December 19, 2026
 
 This document is the authoritative work list for modernizing the website. It separates decisions that have already been made, open decision gates, and verifiable implementation steps. A checkbox is only marked complete after its acceptance criterion has been met and documented in the "Evidence" section.
 
@@ -228,6 +228,7 @@ Acceptance: the current Jekyll build is reproducible and complete, with no unexp
 - [x] Validate the sitemap, feed, Open Graph data, and canonical URLs.
 - [x] Recheck missing descriptions and test proposed English summaries in an isolated build. December 13: all 21 affected articles start with an image-only paragraph.
 - [x] Add the 21 approved `description` fields to the article front matter and verify nonempty `og:description` and HTML meta descriptions without changing article bodies or permalinks.
+- [x] Defer `og:image` until after migration. Neither a shared preview image nor per-article images are required for cutover. Keep the metadata warning non-blocking.
 - [x] Preserve all existing `.aspx` and other redirects in the new build.
 - [x] Check internal links and assets automatically.
 - [x] Verify a custom 404 page on the future hosting platform.
@@ -303,8 +304,8 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 - [x] Apply the authorized token-policy extension after action-time confirmation, then verify the effective scope and formerly denied GETs. November 28: Dashboard confirms saved seven-capability policy; same stored token reads website DNS/routes/rulesets with HTTP 200 and confirms missing rate-limit/redirect entrypoints with 404/code10003. Original grants, exact resource scopes, expiry and IP conditions are preserved; token metadata remains 403 without administration rights. Normal preview remains create1/same3 and state/history/configuration are unchanged.
 - [ ] After verified replacement and explicit cleanup approval, remove obsolete ignored configuration entries and consider revoking the old per-feature tokens; preserve both existing credentials unchanged until then.
 - [x] Inspect the current Cloudflare account role and Wrangler scopes, and check the Turnstile dashboard inventory; document the remaining API-access limitation.
-- [ ] Complete the website-related Cloudflare inventory and exact import assessment before declaring remaining resources. November 28's approved token-read extension removes the access blocker: four Apex/one www proxied A records, two legacy routes, four managed rulesets, and absent rate-limit/Single Redirect entrypoints are now readable. Keep unrelated DNS and managed rulesets outside adoption; exact import/declaration scope and hostname decisions still need review. No replacements or resource creation are implied by successful reads.
-- [ ] Manage only website-related DNS resources; do not accidentally adopt or delete the zone itself.
+- [x] Complete the website inventory and identify import candidates in both hosting modes. December 19: five A records only in GitHub Pages mode, two legacy routes in both modes. See the [scope assessment](infra/README.md#remaining-resource-inventory). No imports approved.
+- [ ] Before cutover, agree how to retire the five GitHub Pages A records and confirm exclusive ownership of the two legacy routes. Keep the zone, unrelated DNS and managed rulesets outside Pulumi.
 - [x] Prepare the five existing website A records in Pulumi at unchanged values, with discovered IDs and deletion protection; verify the ordinary preview without performing an import or deployment. Actual adoption remains separately gated.
 - [x] Prepare the two existing legacy `/blog/*` Worker routes in Pulumi with discovered IDs, unchanged `redirects` targets and deletion protection; verify both hosting-mode previews without adoption, route writes or Worker deployment.
 - [x] Declare the Turnstile widget locally with required account/hostname configuration.
@@ -335,7 +336,7 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 
 Acceptance: Pulumi describes the agreed durable infrastructure, and a preview contains only understood and intentional changes.
 
-Current scope (November 29, 2026): the dry-run/token documentation and legacy-route preparation were committed as `7a7a237` and `78f994e` before the approved publication squash described above. No route adoption occurred; both hosting modes preserve the existing `redirects` service and patterns. Real/default `websiteHosting` remains `github-pages`, and all declared critical resources have deletion protection. Browser-RUM deactivation is now locally prepared and previewed as one intentional Analytics update; the stored/live setting has not been changed. Further live infrastructure work remains gated: imports, deployment and activation are unapproved, real widget handoff needs provisioning, and hosted rule acceptance needs an owned nonproduction hostname. Earlier Phase 9 publication is complete and PR validation passes; the separately approved Actions exceptions now total exactly five SHA-pinned references. Deployment preparation is committed locally, not pushed or enabled. The user explicitly waived the additional live fork-PR test on November 29; no fork was created and no fork execution is claimed.
+Current scope (December 19, 2026): `websiteHosting` remains `github-pages`. The protected Analytics site and preview Turnstile widget are already in state. Browser RUM is still enabled. The preview Worker is active on workers.dev only. The production Worker, Custom Domains and proposed Cloudflare rules for RSS, www and comment rate limiting are not active. Recheck the live inventory and preview before any separately approved operation.
 
 Optional later reproducibility follow-up (November 21, 2026): the user explicitly deferred creating a bootstrap/provisioning script; it is not a current requirement. The GitHub provider can manage repository selection for an existing App installation, but its current resource catalog does not expose App registration, registration-permission updates, or private-key generation. A future Bash/PowerShell/`gh` workflow could orchestrate supported APIs and GitHub's manifest registration flow while retaining the required interactive approval and external secret inputs. It must not rely on undocumented UI endpoints or cause Pulumi and Wrangler to manage the same Worker code or bindings. No script or new provider dependency was added.
 
@@ -439,6 +440,10 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Cloudflare inventory (December 19, 2026): read-only API and stack checks matched all seven candidate IDs to unique declared targets, the existing Analytics site and the preview widget. No pending state operations. One ruleset count of five did not recur; default and 50-item reads returned the same four managed IDs. Both target phases returned 404/code 10003. No import, refresh, deployment or settings change.
+
+Open Graph images (December 19, 2026): the user deferred both options. The metadata check still passes for all 284 pages and reports missing preview images as a warning. A shared `og_image` with `og_image_alt` remains an option for later; no theme, configuration or asset changes.
 
 Article descriptions (December 13, 2026): after an isolated trial on `d9e65ce` and content approval, added one front matter line to each of 21 articles. Both rendered descriptions matched the approved text exactly on all 21. All 284 pages now have matching, nonempty HTML and Open Graph descriptions. Across 706 output files only those meta tags and the feed generation timestamp changed. Links, assets, metadata, search, redirects and comment-form checks passed. The separate `og:image` warning remains.
 
