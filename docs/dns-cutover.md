@@ -44,13 +44,13 @@ Keep `thomasfreudenberg.com/blog/*` and `*.thomasfreudenberg.com/blog/*` on `red
 
 ## Permissions for cutover and recovery
 
-**Proposed changes only.** Under [User API tokens](https://dash.cloudflare.com/profile/api-tokens), edit `pulumi-thomasfreudenberg-com` in place. Do not edit the GitHub deployment token, create a token, rotate its value or grant token administration. Compare the summary before each save and obtain approval for that stage only.
+**Only the inventory grant is active.** For subsequent approved changes, edit `pulumi-thomasfreudenberg-com` in place under [User API tokens](https://dash.cloudflare.com/profile/api-tokens). Do not edit the GitHub deployment token, create a token, rotate its value or grant token administration. Compare the summary before each save and obtain approval for that stage only.
 
 Keep the [existing selectors and conditions](cloudflare-token-read-extension-2026-11-28.md#pre-save-dashboard-comparison): just the account owning the zone and just `thomasfreudenberg.com`, no IP or start restriction, expiry `2027-02-20T22:59:59Z`. Preserve Turnstile Edit and Account Settings Read; preserve Zone, Analytics, DNS and Workers Routes reads and the current WAF and Single Redirect grants. Stop on any mismatch. The token cannot read its full policy; do not replace it from a partial API response.
 
 | When | Change from baseline | When to remove it |
 | --- | --- | --- |
-| Inventory before cutover | Add **Workers Metadata Read-Only** at Workers product scope in this account. This includes settings, logs and traces of all Workers, not source or secret values. No additional write permission for the `adopt` preview. | Retain only the read access needed for managed domains. |
+| Inventory before cutover | **Workers Metadata Read-Only** applied and verified December 24 at Workers product scope in this account. This includes settings, logs and traces of all Workers, not source or secret values. No additional write permission for the `adopt` preview. | Retain only the read access needed for managed domains. |
 | Separately approved beacon deactivation (`pages`) | Temporarily elevate Account Settings to [Write](https://developers.cloudflare.com/api/rum/site-info/methods/update/) (Edit). This is broader than Analytics. | Restore Read after verifying RUM is off and the `pages` preview is clean. Recovery keeps RUM off. |
 | Before releasing any DNS protection | In the **website zone only**, elevate DNS and Workers Routes to Write. In the **account**, verify the exact Workers grant for both directions below. | After the agreed recovery period or verified rollback, restore DNS and Workers Routes Read and remove temporary Workers write access. Recheck reads and preview. |
 
