@@ -96,6 +96,21 @@ test('workerd creates exactly the UTF-8 YAML file with a create-only GitHub PUT'
   assert.equal(calls, 1);
 });
 
+test('upload reuses the YAML validated before branch creation', async () => {
+  const { prepareCommentFile } = await import('../worker/github-comment.ts');
+  const { serializeComment } = await import('../worker/comment-storage.ts');
+  const input = { ...comment };
+  const file = prepareCommentFile({ ...settings, comment: input });
+  input.message = 'changed after preparation';
+  let uploaded;
+  await withFetch(async (url, init) => {
+    const body = await new Request(url, init).json();
+    uploaded = Buffer.from(body.content, 'base64');
+    return Response.json(created(), { status: 201 });
+  }, () => file.upload());
+  assert.deepEqual(uploaded, Buffer.from(serializeComment(comment)));
+});
+
 test('empty email and URL remain strings in uploaded YAML', async () => {
   let calls = 0;
   await withFetch(async (url, init) => {

@@ -188,6 +188,7 @@ test('invalid runtime settings fail before any network request', async () => {
     { token: 'bad token' }, { slug: '../article' }, { comment: null },
     { comment: { ...settings.comment, id: 'invalid' } },
     { comment: { ...settings.comment, message: 7 } },
+    { comment: { ...settings.comment, message: '😀'.repeat(16384) } },
     { comment: { ...settings.comment, email: 'not-a-hash' } },
     { comment: { ...settings.comment, date: 'invalid' } }];
   for (const overrides of cases) {

@@ -1,5 +1,5 @@
 import { createCommentPullRequest } from '../../worker/github-pr.ts';
-import { createCommentFile } from '../../worker/github-comment.ts';
+import { prepareCommentFile } from '../../worker/github-comment.ts';
 
 // Only the isolated local test harness loads this entry point.
 export default {
@@ -12,7 +12,7 @@ export default {
       return originalFetch(url, init);
     };
     try {
-      const stored = operation === 'store_then_pr' ? await createCommentFile(settings) : null;
+      const stored = operation === 'store_then_pr' ? await prepareCommentFile(settings).upload() : null;
       const value = await createCommentPullRequest(stored ? { ...settings, expectedHeadSha: stored.commitSha } : settings);
       return Response.json({ value, requestOptions });
     } catch (error) {

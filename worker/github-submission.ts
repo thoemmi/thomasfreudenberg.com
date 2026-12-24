@@ -1,9 +1,9 @@
 import { parseDocument } from 'yaml';
-import { serializeComment, type CommentRecord } from './comment-storage.ts';
+import type { CommentRecord } from './comment-storage.ts';
 import { createCommentBranch } from './github-branch.ts';
-import { createCommentFile } from './github-comment.ts';
+import { prepareCommentFile } from './github-comment.ts';
 import { commentPullRequestResult, createCommentPullRequest } from './github-pr.ts';
-import { githubClient, isRecord, ownerPattern, repositoryPattern, shaPattern, slugPattern, tokenPattern, uuidPattern } from './github-client.ts';
+import { githubClient, isRecord, repositoryPattern, shaPattern } from './github-client.ts';
 
 interface SubmissionSettings {
   owner: string;
@@ -20,31 +20,23 @@ const unavailable = () => new Error('GitHub comment submission unavailable');
 // Mutations are never automatically retried after an uncertain result.
 export async function submitComment(settings: SubmissionSettings): Promise<{ number: number; url: string }> {
   try {
-    const { owner, repository, baseBranch, token, slug, comment } = settings;
-    if (typeof owner !== 'string' || !ownerPattern.test(owner) ||
-        typeof repository !== 'string' || !repositoryPattern.test(repository) ||
-        typeof baseBranch !== 'string' || !repositoryPattern.test(baseBranch) ||
-        typeof token !== 'string' || !tokenPattern.test(token) ||
-        typeof slug !== 'string' || !slugPattern.test(slug) ||
-        !isRecord(comment) || typeof comment.id !== 'string' || !uuidPattern.test(comment.id) ||
-        (['name', 'message', 'email', 'url', 'date'] as const).some(key => typeof comment[key] !== 'string' || !comment[key].isWellFormed()) ||
-        new Date(comment.date).toISOString() !== comment.date ||
-        new TextEncoder().encode(serializeComment(comment)).byteLength > 65536) throw unavailable();
+    const { owner, repository, baseBranch, token, comment } = settings;
+    if (typeof baseBranch !== 'string' || !repositoryPattern.test(baseBranch)) throw unavailable();
 
     const branch = `comments/${comment.id}`;
-    const path = `_data/comments/${slug}/comment-${comment.id}.yml`;
-    const github = githubClient(token);
     const common = { ...settings, branch };
+    const file = prepareCommentFile(common);
+    const github = githubClient(token);
 
     async function readComment(sha: string): Promise<boolean> {
       let data: unknown;
       try {
-        data = (await github.rest.repos.getContent({ owner, repo: repository, path, ref: sha })).data;
+        data = (await github.rest.repos.getContent({ owner, repo: repository, path: file.path, ref: sha })).data;
       } catch (error) {
         if (isRecord(error) && error.status === 404) return false;
         throw error;
       }
-      if (!isRecord(data) || data.type !== 'file' || data.path !== path || data.name !== `comment-${comment.id}.yml` ||
+      if (!isRecord(data) || data.type !== 'file' || data.path !== file.path || data.name !== file.filename ||
           typeof data.sha !== 'string' || !shaPattern.test(data.sha) || data.encoding !== 'base64' || typeof data.content !== 'string') throw unavailable();
       const encoded = data.content.replace(/\n/g, '');
       const binary = atob(encoded);
@@ -97,7 +89,7 @@ export async function submitComment(settings: SubmissionSettings): Promise<{ num
     } else {
       await createCommentBranch({ owner, repository, baseBranch, token, submissionId: comment.id });
     }
-    const expectedHeadSha = stored ? branchSha! : (await createCommentFile(common)).commitSha;
+    const expectedHeadSha = stored ? branchSha! : (await file.upload()).commitSha;
     return await createCommentPullRequest({ ...common, expectedHeadSha });
   } catch {
     throw unavailable();

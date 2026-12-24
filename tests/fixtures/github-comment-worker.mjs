@@ -1,4 +1,4 @@
-import { createCommentFile } from '../../worker/github-comment.ts';
+import { prepareCommentFile } from '../../worker/github-comment.ts';
 
 // Only the isolated local test harness loads this entry point.
 export default {
@@ -11,7 +11,7 @@ export default {
       return originalFetch(url, init);
     };
     try {
-      return Response.json({ value: await createCommentFile(settings), requestOptions });
+      return Response.json({ value: await prepareCommentFile(settings).upload(), requestOptions });
     } catch (error) {
       return Response.json({ error: String(error.message), requestOptions }, { status: 503 });
     } finally {

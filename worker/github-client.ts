@@ -1,5 +1,6 @@
 import { Octokit as Core } from '@octokit/core';
 import { restEndpointMethods } from '@octokit/plugin-rest-endpoint-methods';
+import { readLimited } from './read-limited.ts';
 
 const silentLog = { debug() {}, info() {}, warn() {}, error() {} };
 const Octokit = Core.plugin(restEndpointMethods);
@@ -24,24 +25,10 @@ const guardedFetch: typeof fetch = async (input, init) => {
   }
   const expected = init?.method === 'GET' ? 200 : 201;
   if (response.status !== expected || !response.body) throw new Error('GitHub request unavailable');
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
   // Contents JSON includes base64 plus metadata for a YAML file of up to 64 KiB.
   const limit = init?.method === 'GET' && /^\/repos\/[^/]+\/[^/]+\/contents\//.test(url.pathname) ? 131072 : 65536;
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw new Error('GitHub request unavailable');
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  const bytes = await readLimited(response.body, limit);
+  if (!bytes) throw new Error('GitHub request unavailable');
   const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
   JSON.parse(text);
   return new Response(text, { status: response.status, headers: { 'Content-Type': 'application/json' } });

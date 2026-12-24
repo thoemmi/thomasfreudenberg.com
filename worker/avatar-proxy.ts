@@ -1,4 +1,5 @@
 import { logFailure, type Reason } from './logging.ts';
+import { readLimited } from './read-limited.ts';
 
 const cacheControl = 'public, max-age=86400';
 const maxBytes = 256 * 1024;
@@ -58,27 +59,12 @@ export async function avatarRequest(request: Request): Promise<Response> {
       return upstream.status === 200 ? unavailable('invalid_response') : unavailable('http', upstream.status);
     }
 
-    const reader = upstream.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > maxBytes) {
-        await reader.cancel();
-        return unavailable('invalid_response');
-      }
-      chunks.push(value);
-    }
-    if (!size) return unavailable('invalid_response');
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const bytes = await readLimited(upstream.body, maxBytes);
+    if (!bytes?.byteLength) return unavailable('invalid_response');
     const image = new Response(bytes, {
       headers: {
         'Content-Type': type,
-        'Content-Length': String(size),
+        'Content-Length': String(bytes.byteLength),
         'Cache-Control': cacheControl,
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",

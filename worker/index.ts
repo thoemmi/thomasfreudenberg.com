@@ -1,10 +1,11 @@
 import MarkdownIt from 'markdown-it';
 import { avatarRequest } from './avatar-proxy.ts';
-import { normalizeComment, prepareComment, serializeComment, type CommentRecord, type NormalizedComment } from './comment-storage.ts';
+import { normalizeComment, prepareComment, type CommentRecord, type NormalizedComment } from './comment-storage.ts';
 import { createInstallationToken } from './github-auth.ts';
-import { isRecord, ownerPattern, repositoryPattern } from './github-client.ts';
+import { isRecord, ownerPattern, repositoryPattern, slugPattern, uuidPattern } from './github-client.ts';
 import { submitComment } from './github-submission.ts';
 import { logFailure, type Operation, type Reason } from './logging.ts';
+import { readLimited } from './read-limited.ts';
 
 const markdown = new MarkdownIt({ html: true, linkify: true });
 // Parse even unsafe destinations so they are rejected instead of treated as text.
@@ -82,46 +83,29 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
     return response(415, 'Unsupported content type');
   }
 
-  let payload: unknown;
+  let fields: unknown;
   try {
-    const reader = request.body?.getReader();
-    if (!reader) return response(400, 'Invalid request');
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 65536) {
-        await reader.cancel();
-        return response(413, 'Request too large');
-      }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    payload = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes));
+    if (!request.body) return response(400, 'Invalid request');
+    const bytes = await readLimited(request.body, 65536);
+    if (!bytes) return response(413, 'Request too large');
+    fields = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes));
   } catch {
     return response(400, 'Invalid request');
   }
 
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return response(400, 'Invalid request');
-  const fields = payload as Record<string, unknown>;
+  if (!isRecord(fields)) return response(400, 'Invalid request');
   const allowed = new Set(['slug', 'name', 'message', 'email', 'url', 'turnstileToken', 'submissionId']);
-  if (Object.keys(payload).some(key => !allowed.has(key))) return response(400, 'Invalid request');
-  if (typeof fields.submissionId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\s\S])/.test(fields.submissionId)) {
+  if (Object.keys(fields).some(key => !allowed.has(key))) return response(400, 'Invalid request');
+  if (typeof fields.submissionId !== 'string' || !uuidPattern.test(fields.submissionId)) {
     return response(400, 'Invalid request');
   }
-  const raw = { slug: fields.slug, name: fields.name, message: fields.message, email: fields.email === undefined ? '' : fields.email, url: fields.url === undefined ? '' : fields.url };
+  const { email: rawEmail = '', url: rawUrl = '' } = fields;
+  const raw = { slug: fields.slug, name: fields.name, message: fields.message, email: rawEmail, url: rawUrl };
   if (!validInput(raw)) return response(400, 'Invalid request');
   const normalized = normalizeComment(raw);
   const { slug, name, message, email, url } = normalized;
-  if (typeof slug !== 'string' || slug.length > 200 || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(slug) ||
-      typeof name !== 'string' || !name.trim() || name.length > 80 ||
-      typeof message !== 'string' || !message.trim() || message.length > 10000 ||
-      typeof email !== 'string' || email.length > 254 ||
-      typeof url !== 'string' || url.length > 2048 ||
+  if (!slugPattern.test(slug) || !name || name.length > 80 ||
+      !message.trim() || message.length > 10000 || email.length > 254 || url.length > 2048 ||
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(name + message + email + url)) {
     return response(400, 'Invalid request');
   }
@@ -199,7 +183,6 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
   let comment: CommentRecord;
   try {
     comment = await prepareComment(normalized, { id: fields.submissionId });
-    serializeComment(comment);
   } catch {
     return unavailable('comments.prepare');
   }

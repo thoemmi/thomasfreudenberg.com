@@ -191,11 +191,27 @@ test('blank names or messages, unsafe slugs, and field limits are rejected befor
   });
 });
 
+test('bounded reads accept the exact byte limit and cancel on the first oversized chunk', async () => {
+  const { readLimited } = await import('../worker/read-limited.ts');
+  const bytes = new TextEncoder().encode('a😀');
+  let cancelled = false;
+  const stream = () => new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, 2));
+      controller.enqueue(bytes.slice(2));
+    },
+    cancel() { cancelled = true; }
+  });
+  assert.equal(await readLimited(stream(), bytes.length - 1), null);
+  assert.equal(cancelled, true);
+  assert.deepEqual(await readLimited(new Response(bytes).body, bytes.length), bytes);
+});
+
 test('an oversized request body is rejected before Siteverify', async () => {
   let calls = 0;
   await withSiteverify(() => { calls++; throw new Error('unexpected Siteverify request'); }, async () => {
     const response = await request(undefined, { raw: 'x'.repeat(65537) });
-    assertBadRequestStatus(response.status);
+    assert.equal(response.status, 413);
     assert.equal(calls, 0);
   });
 });
