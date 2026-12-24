@@ -359,7 +359,9 @@ Optional later reproducibility follow-up (November 21, 2026): the user explicitl
 - [x] Apply the separately approved full-SHA exceptions for `actions/upload-artifact` 7.0.2 and `actions/download-artifact` 8.0.2. API readback confirms exactly the original three plus those two references from `deploy.yml`; broad GitHub/verified-creator allowances remain disabled and unrelated settings are unchanged.
 - [x] Pass the public Turnstile site key to the deployment build, reject missing or malformed keys and check every generated form. Verify the packaged output locally using the preview key. Keep the secret Worker-only.
 - [x] Set the GitHub Actions repository variable `TURNSTILE_SITE_KEY`. December 24: GitHub readback matched Pulumi's `productionTurnstileSiteKey` and the Cloudflare widget for `thomasfreudenberg.com`, distinct from preview. `WEBSITE_DEPLOYMENT_ENABLED` remains absent.
-- [ ] Before enabling deployment, verify the production key in the hosted artifact and test a live submission with the matching Worker configuration.
+- [x] Rehearse the production artifact locally with the public key read back from GitHub. See [December 24 evidence](#evidence). No hosted build or real submission.
+- [ ] Confirm the [acceptance order](docs/dns-cutover.md#prepare-the-release-before-the-window) before enabling deployment. The hosted artifact and a live production comment cannot both be checked in advance: the build requires a gated push to `main`, and the apex still serves Pages.
+- [ ] Verify the production key in the actual GitHub artifact and test a live submission with the matching Worker configuration.
 - [ ] Accept hosted build/artifact transfer and production publication only after the separately approved Action exceptions, Environment/credential setup and cutover prerequisites.
 - [ ] Build the deployment artifact exactly once and publish it with Wrangler.
 - [ ] Restrict the Cloudflare deployment token to the Worker and required account. Use an account-owned token with `Editor` only for `thomasfreudenberg-com`, without product-wide, delete, DNS or route permissions. Cloudflare requires that Worker to exist first; November 29 API inventory and exact HTTP404/code10007 confirm it does not. The user explicitly deferred this token until the separately approved initial Worker creation on November 29; do not use an account-wide workaround or an unapproved bootstrap deployment.
@@ -462,6 +464,8 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+Production artifact rehearsal (December 24, 2026, `92be518`): GitHub's public key matched Pulumi and the apex widget. The deployment build passed locally, including `npm test`, ten hosting checks and both Wrangler dry runs. The archive matched all 706 site files, Worker and source map byte-for-byte. The unpacked form check passed for 232 articles and 478 comments and rejected a different valid-format key. With mocked Siteverify and GitHub, the bundled API rejected a preview request and a preview verification hostname (400), accepted the apex (202) and simulated one PR to `main` without duplicate writes on retry. Deployment remains disabled.
 
 Cloudflare inventory (December 19, 2026): read-only API and stack checks matched all seven candidate IDs to unique declared targets, the existing Analytics site and the preview widget. No pending state operations. One ruleset count of five did not recur; default and 50-item reads returned the same four managed IDs. Both target phases returned 404/code 10003. No import, refresh, deployment or settings change.
 
