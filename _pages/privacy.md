@@ -27,7 +27,9 @@ Handling requests made under data-protection law also involves legal obligations
 
 ## Website delivery and security
 
-Cloudflare provides delivery and security services for this website. During the hosting transition, GitHub Pages remains the origin; Cloudflare Workers is the prepared replacement. When your browser requests a page or file, the services handling that request receive connection information such as your IP address, the requested URL, browser information and request time. Static pages do not mean that no personal data is processed.
+Cloudflare provides delivery and security services for this website. GitHub Pages remains the origin for the live blog. The production Cloudflare Worker has been deployed but is not publicly accessible and does not handle requests from blog visitors.
+
+When your browser requests a page or file, the services handling that request receive connection information such as your IP address, the requested URL, browser information and request time. Static pages do not mean that no personal data is processed.
 
 Cloudflare also processes request information to protect the website from abuse. When the replacement comment service is enabled, it uses the visitor's IP address for rate limiting, but does not add that address to the public comment record. Hosting and security logs are separate from the comment files.
 
@@ -95,7 +97,7 @@ Public comments, short rate-limit counting windows and providers' technical logs
 - **GitHub:** its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement#security-and-retention) ties retention to service purposes, legal duties, disputes and enforcing agreements. It does not give a fixed deletion period for all GitHub Pages security logs. These provider records are separate from public repository history.
 - **Gravatar/Automattic:** its [retention policy](https://automattic.com/privacy/) generally limits retention to the purposes of processing and legal requirements. Its approximately 30-day example concerns web-server logs for Automattic's websites; it is not a guarantee that every Gravatar-related record expires after exactly 30 days.
 
-**Configuration check before publication:** the future production Worker does not yet exist. Any enabled Workers Logs, sampling, export destinations and their effective retention must be checked at deployment. Neither the absence of application logging statements nor an analytics lookback proves that provider logging is disabled. No new log collection is enabled by this privacy-page update.
+**Configuration check before publication:** before the production Worker starts serving the blog, recheck which logs are enabled, how requests are sampled, where logs are exported and how long they are kept. Neither the absence of application logging statements nor an analytics lookback proves that provider logging is disabled. No new log collection is enabled by this privacy-page update.
 
 ## Providers and international processing
 
