@@ -37,7 +37,7 @@ Keep `thomasfreudenberg.com/blog/*` and `*.thomasfreudenberg.com/blog/*` on `red
 
 1. Freeze concurrent releases. Save the current Pages configuration/build, DNS record IDs and fields, domains, routes, rules, TLS status and active Worker version IDs privately. Back up the encrypted `thoemmi/thomasfreudenberg-com/prod` stack without `--show-secrets`. Check for pending operations, drift and conflicting hostnames. Run the `github-pages` check below.
 2. Use the [stage table](../infra/hosting.ts) below. `websiteHosting` selects one desired state, not an automatic migration. The default `turnstile` stage omits DNS, domains and rules and retains the current RUM setting. Never return to it after DNS adoption. The old `github-pages` stage combines DNS imports with RSS and RUM changes; do not use it for adoption or rollback. Stop if a redirect or rate-limit entrypoint already exists.
-3. With a fresh encrypted backup and separate approvals, preview `adopt`: only the five protected A records. Then `pages` removes the import options and proposes RUM deactivation if still outstanding. Approve this separately and verify a clean `pages` preview before the window. Keep RUM off on recovery.
+3. With a fresh encrypted backup and separate approvals, preview `adopt`: only the five protected A records. Then `pages` removes the import options and proposes RUM deactivation if still outstanding. After separate approval and application, verify the live site's `auto_install: true` and `ruleset.enabled: false` via the Cloudflare API. Require the `pages` probe below and a clean `pages` preview before the window. Keep RUM off on recovery.
 4. Verify the shared Pulumi credential [in both directions](#permissions-for-cutover-and-recovery). Do not extend the deployment token.
 5. Accept the exact release candidate on the preview address, production privacy settings and release artifact. Verify the production Worker version, apex Turnstile configuration, GitHub App bindings and intended `main` PR base. Recheck that only the production Worker uses counter namespace `110232`, distinct from preview `110231`. The preview-only widget and service are not production targets.
 6. For each stage, review `pulumi preview --stack thoemmi/thomasfreudenberg-com/prod --non-interactive --refresh=false --show-sames --diff --suppress-outputs` from `infra/` against the fresh inventory. Stop on any unrelated diff. Get explicit approval for each destructive step. Never bundle RUM changes or unrelated imports into a DNS operation.
@@ -98,19 +98,22 @@ For wrong service, TLS failure, redirect loop, persistent 5xx or failed acceptan
 | Apex DNS if changed | `restore-apex` | Four proxied A records; `redirects` probe |
 | Edge limit if active | `release-rate-limit` → `www-redirect` | Only the new limit removed; protected www placeholder unchanged |
 | www DNS if changed | `restore-www` | `website-www` back to `185.199.109.153`, same ID, proxied, TTL Auto; `redirects` probe |
-| Redirects if active | `release-redirects` → `pages` | Only the new entrypoint removed; `github-pages` probe |
+| Redirects if active | `release-redirects` → `pages` | Only the new entrypoint removed; `pages` probe |
 
 After a partial apex deletion, go directly to `restore-apex`. If only protection was released, return to the preceding protected stage. Verify all five origin values and both legacy routes, then record a clean `pages` preview. Restoring a Pulumi state file does not restore DNS. Do not re-enable the browser beacon, undo comment PRs or touch the legacy Worker. Record any deviation from the snapshot; cached permanent redirects can outlive a rollback.
 
 ## Read-only checks
 
-Run from the repository root in the Dev Container. [The probe](../tests/hosting.cjs) uses GET only, without credentials or following redirects. Set `TURNSTILE_SITE_KEY` to the expected **public** key for `local` and `workers`. Both check the rendered widget, indexing headers and obvious beacon scripts. These checks do not prove widget authorization, DNS ownership, rate-limit enforcement or submission.
+Run from the repository root in the Dev Container. [The probe](../tests/hosting.cjs) uses GET only, without credentials or following redirects. Set `TURNSTILE_SITE_KEY` to the expected **public** key for `local` and `workers`. Both check the rendered widget and indexing headers. These checks do not prove widget authorization, DNS ownership, rate-limit enforcement or submission.
+
+The `github-pages` baseline reports Cloudflare Web Analytics scripts without failing. From `pages` onwards, including rollback and the local build, a beacon on any checked HTML page (even a 404) fails the probe. The probe explicitly requests HTML: the default `Accept: */*` can hide the script. Before publication, also check a fresh browser session on the home page, an article and a 404 for [the beacon script and `/cdn-cgi/rum` requests](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/), including when leaving the page. A passing HTML probe alone does not establish that RUM is disabled.
 
 The deployment build runs `node tests/hosting.cjs local` after `npm test` and before packaging. It exercises ten requests against the local production Worker and skips the three Cloudflare redirects. The following manual commands make 13 real HTTPS requests each:
 
 | Command | Apex | www article with query | Old RSS with query | GET comments |
 | --- | --- | --- | --- | --- |
-| `node tests/hosting.cjs github-pages` | Pages | 301, query kept | Apex 404; www 301 to apex path | 404 |
+| `node tests/hosting.cjs github-pages` | Pages (baseline) | 301, query kept | Apex 404; www 301 to apex path | 404 |
+| `node tests/hosting.cjs pages` | Pages after RUM deactivation | 301, query kept | Apex 404; www 301 to apex path | 404 |
 | `node tests/hosting.cjs redirects` | Pages | 308, query kept | Both 301 directly to apex feed, query dropped | 404 |
 | `node tests/hosting.cjs workers` | Worker with comment form and widget | 308, query kept | Both 301 directly to apex feed, query dropped | 405, `Allow: POST` |
 

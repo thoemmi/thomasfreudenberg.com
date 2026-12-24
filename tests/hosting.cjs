@@ -1,9 +1,9 @@
-// The build uses local workerd. Only the three manual phases contact the website.
+// The build uses local workerd. Only the manual phases contact the website.
 const assert = require('node:assert/strict');
 
 const phase = process.argv[2];
-if (process.argv.length !== 3 || !['local', 'github-pages', 'redirects', 'workers'].includes(phase)) {
-  throw new Error('Usage: node tests/hosting.cjs local|github-pages|redirects|workers');
+if (process.argv.length !== 3 || !['local', 'github-pages', 'pages', 'redirects', 'workers'].includes(phase)) {
+  throw new Error('Usage: node tests/hosting.cjs local|github-pages|pages|redirects|workers');
 }
 const apex = 'https://thomasfreudenberg.com';
 const www = 'https://www.thomasfreudenberg.com';
@@ -21,6 +21,8 @@ const server = local && require('wrangler').createTestHarness({
 
 async function get(url, status, type, location) {
   const options = { redirect: 'manual', signal: AbortSignal.timeout(10_000) };
+  // Cloudflare can omit the beacon for fetch's default Accept: */*.
+  if (type === html) options.headers = { Accept: 'text/html' };
   const response = local ? await server.fetch(url, options) : await fetch(url, options);
   const body = await response.text();
   console.log(response.status, url, response.headers.get('location') ?? '');
@@ -29,7 +31,10 @@ async function get(url, status, type, location) {
   if (type) assert.match(response.headers.get('content-type') ?? '', type, url);
   if (worker && status === 200) {
     assert.doesNotMatch(response.headers.get('x-robots-tag') ?? '', /noindex/i, url);
-    assert.doesNotMatch(body, /<script\b[^>]*(?:data-cf-beacon|static\.cloudflareinsights\.com\/beacon)/i, url);
+  }
+  if (type === html && /<script\b[^>]*(?:data-cf-beacon|static\.cloudflareinsights\.com\/beacon)/i.test(body)) {
+    if (phase !== 'github-pages') throw new Error('Unexpected Cloudflare Web Analytics beacon: ' + url);
+    console.log('Cloudflare Web Analytics beacon present (baseline)');
   }
   return { body, headers: response.headers };
 }
@@ -63,7 +68,7 @@ async function check() {
 }
 
 async function checkEdgeRedirects() {
-  const redirects = phase !== 'github-pages';
+  const redirects = phase === 'redirects' || phase === 'workers';
   const probe = post + '?probe=1';
   await get(www + probe, redirects ? 308 : 301, null, apex + probe);
   const rss = '/blog/rss.aspx?probe=1';
