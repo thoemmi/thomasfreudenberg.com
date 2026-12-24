@@ -177,7 +177,7 @@ Acceptance: a fresh checkout can be built, tested, and viewed locally after open
 
 Continue modernization on `storyless/modernization-plan` with `main` as the integration target. Keep the live `gh-pages` branch unchanged. The integration method, including a possible squash, will be confirmed before merging.
 
-The November 29 local integration candidate is preserved at signed `1898fc7` as `storyless/main-candidate-1898fc7`. It was not used to create remote `main`. Remaining Phase 9 hosted checks require the deferred token/deployment; the optional Pulumi-workflow decision remains open.
+The November 29 local integration candidate is preserved at signed `1898fc7` as `storyless/main-candidate-1898fc7`. It was not used to create remote `main`. The deployment token is provisioned. Remaining Phase 9 hosted checks require the first approved deployment; the optional Pulumi-workflow decision remains open.
 
 Before the first publication on November 29, 2026, the user approved squashing the 68 local modernization commits into signed `454101e`, directly on the unchanged live baseline `514947b`. The validated file tree is identical. Earlier modernization commit IDs in this document refer to the pre-squash history, retained only in the local backup branch `storyless/modernization-pre-squash-2026-11-29`, which was not pushed. This is not the Phase 3 branch cutover or an approval to merge.
 
@@ -395,11 +395,11 @@ Acceptance: `main` contains the complete current website history and can be buil
 - [x] Rehearse the [production build](docs/dns-cutover.md#prepare-the-release-before-the-window) locally before packaging. December 24: the disabled workflow's build command passed with the preview public key, ten local production-config checks and both Wrangler dry runs. Missing/wrong keys failed as expected. Simulated edge responses passed both later phases and rejected a lost query, beacon and noindex. No hosted release or production widget tested.
 - [x] Bootstrap the production Worker without public traffic. See [December 24 verification](#evidence). Public release and live production comment acceptance remain separate.
 - [ ] Agree the [maintenance window, stop criteria and rollback authority](docs/dns-cutover.md#proposed-maintenance-limits) with the owner.
-- [ ] Verify the [remaining permissions and production prerequisites](docs/dns-cutover.md#go-or-no-go) and review each fresh stage preview before releasing protection. December 24: 13 live Pages checks passed. The refreshed DNS-only preview passed with both widgets present. Pulumi still gets 403 listing domains and sees no scripts. No DNS import or domain write test.
+- [ ] Verify the [remaining permissions and production prerequisites](docs/dns-cutover.md#go-or-no-go) and review each fresh stage preview before releasing protection. December 24: DNS-only preview passed with both widgets. **Stop before cutover:** Pulumi sees zero scripts and gets 403 for zone-filtered domains and production Worker settings. Zone grants show DNS and Workers Routes read only. Review [write access for both directions](docs/dns-cutover.md#permissions-for-cutover-and-recovery) separately. No write test.
 - [ ] Recheck the maintenance and rollback procedure immediately before cutover.
 - [ ] Accept the final complete build at the Worker test address.
 - [ ] Accept the comment flow at the test address.
-- [ ] Inventory the live Cloudflare and GitHub state again in read-only mode.
+- [x] Repeat the read-only Cloudflare and GitHub inventory. December 24, `99837d7`: Pages and `main` at `514947b`, 13 probes passed, both edge certificates trusted. Five proxied A records, two legacy routes, both widgets and private Worker unchanged; no Custom Domains or target rulesets. RUM still on. Default preview: five unchanged, checkpoint unchanged. [Validate](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/51476829493) passed on draft head `c0ff5b2`, not the six local commits. Deployment disabled. Repeat immediately before cutover.
 - [ ] Create or import supporting Pulumi resources.
 - [ ] Publish the production-ready Worker with Wrangler.
 - [ ] Replace conflicting existing DNS records in the approved stages, checking each host before proceeding.
