@@ -103,6 +103,70 @@ function mock() {
 const mutations = calls => calls.filter(call => call === 'POST /git/refs' || call.startsWith('PUT /contents/') || call === 'POST /pulls');
 const unavailable = { error: 'Comment submission unavailable' };
 
+async function localTarget(bindings = {}) {
+  const worker = (await import('../worker/index.ts')).default;
+  const env = {
+    ...vars, TURNSTILE_SECRET_KEY: 'test-secret', GITHUB_APP_PRIVATE_KEY: privateKey,
+    ASSETS: { fetch: async () => Response.json([slug]) },
+    COMMENT_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    ...bindings
+  };
+  return { fetch: (url, init) => worker.fetch(new Request(url, init), env) };
+}
+
+test('GitHub logs distinguish authentication from submission without exposing details', async t => {
+  const target = await localTarget();
+  const log = t.mock.method(console, 'error', () => {});
+  const { state, handler } = mock();
+  await withFetch(handler, async () => {
+    state.fail = 'POST /app/installations/12345/access_tokens';
+    await expectResponse(await request(target), 503, unavailable);
+    state.fail = null;
+    state.lose = 'POST /pulls';
+    await expectResponse(await request(target), 503, unavailable);
+    await expectResponse(await request(target), 202, { submitted: true });
+    assert.equal((await request(target, { ...payload, submissionId: 'invalid' })).status, 400);
+  });
+  assert.deepEqual(log.mock.calls.map(call => call.arguments), [
+    [{ operation: 'github.authenticate', reason: 'unavailable' }],
+    [{ operation: 'github.submit', reason: 'unavailable' }]
+  ]);
+});
+
+test('Turnstile infrastructure errors are logged without tokens, error text or routine rejections', async t => {
+  const target = await localTarget();
+  const log = t.mock.method(console, 'error', () => {});
+  const rejected = code => Response.json({ success: false, 'error-codes': [code, 'sensitive detail'] });
+  for (const [stub, status, expected] of [
+    [async () => rejected('invalid-input-response'), 400, null],
+    [async () => rejected('timeout-or-duplicate'), 400, null],
+    [async () => rejected('invalid-input-secret'), 400, { reason: 'configuration' }],
+    [async () => rejected('internal-error'), 400, { reason: 'unavailable' }],
+    [async () => new Response('private upstream details', { status: 502 }), 503, { reason: 'http', upstreamStatus: 502 }],
+    [async () => Response.json(null), 503, { reason: 'invalid_response' }],
+    [async () => { throw new Error(payload.turnstileToken); }, 503, { reason: 'unavailable' }]
+  ]) {
+    assert.equal((await withFetch(stub, () => request(target))).status, status);
+    assert.deepEqual(log.mock.calls.map(call => call.arguments), expected ? [[{ operation: 'turnstile.verify', ...expected }]] : []);
+    log.mock.resetCalls();
+  }
+});
+
+test('only technical failures of the slug list and rate limiter are logged', async t => {
+  const log = t.mock.method(console, 'error', () => {});
+  const limited = await localTarget({ COMMENT_RATE_LIMITER: { limit: async () => ({ success: false }) } });
+  assert.equal((await request(limited)).status, 429);
+  assert.equal(log.mock.callCount(), 0);
+  const failed = await localTarget({ COMMENT_RATE_LIMITER: { limit: async ({ key }) => { throw new Error(key); } } });
+  assert.equal((await request(failed)).status, 503);
+  const missing = await localTarget({ ASSETS: { fetch: async () => new Response('private', { status: 404 }) } });
+  assert.equal((await request(missing)).status, 503);
+  assert.deepEqual(log.mock.calls.map(call => call.arguments), [
+    [{ operation: 'comments.rateLimit', reason: 'unavailable' }],
+    [{ operation: 'comments.slugs', reason: 'http', upstreamStatus: 404 }]
+  ]);
+});
+
 test('real API saves normalized public fields and retries the same ID without new writes', async () => {
   const { state, handler } = mock();
   await withFetch(handler, async () => {

@@ -102,6 +102,10 @@ end
 check(avatar_urls.sort == expected_avatars.sort, 'Avatar hashes/defaults differ from the unchanged comment records')
 privacy = Nokogiri::HTML(File.read('_site/privacy/index.html'))
 privacy_text = privacy.at_css('.page__content').text.gsub(/\s+/, ' ').strip
+check(privacy_text.include?('failed step, a predefined error category') && privacy_text.include?('upstream HTTP status'), 'Privacy statement must identify the diagnostic fields')
+check(privacy_text.include?('automatic per-request logs and external exports are disabled'), 'Privacy statement must distinguish traces from request logging')
+check(privacy_text.include?('every Worker invocation') && privacy_text.include?('including successful requests'), 'Privacy statement must disclose full tracing')
+check(privacy_text.include?('Query strings are removed') && privacy_text.include?('email hash or a comment submission ID'), 'Privacy statement must explain what remains in trace paths')
 check(privacy_text.include?('These details are public on GitHub before the comment is approved for display in the blog.'), 'Privacy statement must disclose public GitHub submissions before approval')
 check(privacy_text.include?('Only approved comments appear in the blog.'), 'Privacy statement must distinguish blog approval from GitHub visibility')
 check(privacy_text.include?('Rejecting a comment or closing its pull request does not make the GitHub submission private.'), 'Privacy statement must disclose visibility of rejected/closed submissions')

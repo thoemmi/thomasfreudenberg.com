@@ -2,8 +2,9 @@ import MarkdownIt from 'markdown-it';
 import { avatarRequest } from './avatar-proxy.ts';
 import { normalizeComment, prepareComment, serializeComment, type CommentRecord, type NormalizedComment } from './comment-storage.ts';
 import { createInstallationToken } from './github-auth.ts';
-import { ownerPattern, repositoryPattern } from './github-client.ts';
+import { isRecord, ownerPattern, repositoryPattern } from './github-client.ts';
 import { submitComment } from './github-submission.ts';
+import { logFailure, type Operation, type Reason } from './logging.ts';
 
 const markdown = new MarkdownIt({ html: true, linkify: true });
 // Parse even unsafe destinations so they are rejected instead of treated as text.
@@ -64,8 +65,16 @@ function commentRateLimitKey(request: Request): string | null {
   return `comments:${octets.map(Number).join('.')}`;
 }
 
+function unavailable(operation: Operation, reason: Reason = 'unavailable', upstreamStatus?: number): Response {
+  logFailure(operation, reason, upstreamStatus);
+  if (operation === 'comments.slugs' || (operation === 'turnstile.verify' && reason !== 'configuration')) {
+    return response(503, 'Verification unavailable');
+  }
+  if (operation === 'comments.prepare') return response(503, 'Comment preparation unavailable');
+  return response(503, 'Comment submission unavailable');
+}
+
 async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Response> {
-  const unavailable = () => response(503, 'Comment submission unavailable', request.method);
   if (request.method !== 'POST') return response(405, 'Method not allowed', request.method);
   const requestUrl = new URL(request.url);
   if (request.headers.get('Origin') !== requestUrl.origin) return response(403, 'Invalid origin');
@@ -133,24 +142,24 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
 
   const token = fields.turnstileToken;
   if (typeof token !== 'string' || !token || token.length > 2048) return response(400, 'Verification failed');
-  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_HOSTNAME) return unavailable();
+  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_HOSTNAME) return unavailable('turnstile.verify', 'configuration');
   if (requestUrl.hostname !== env.TURNSTILE_HOSTNAME) return response(400, 'Verification failed');
 
   try {
     const slugsResponse = await env.ASSETS.fetch(new Request(new URL('/assets/comment-slugs.json', request.url)));
-    if (!slugsResponse.ok) return response(503, 'Verification unavailable');
+    if (!slugsResponse.ok) return unavailable('comments.slugs', 'http', slugsResponse.status);
     const slugs: unknown = await slugsResponse.json();
-    if (!Array.isArray(slugs) || !slugs.every(value => typeof value === 'string')) return response(503, 'Verification unavailable');
+    if (!Array.isArray(slugs) || !slugs.every(value => typeof value === 'string')) return unavailable('comments.slugs', 'invalid_response');
     if (!slugs.includes(slug)) return response(400, 'Invalid request');
   } catch {
-    return response(503, 'Verification unavailable');
+    return unavailable('comments.slugs');
   }
 
   const rateKey = commentRateLimitKey(request);
-  if (!rateKey || !env.COMMENT_RATE_LIMITER) return unavailable();
+  if (!rateKey || !env.COMMENT_RATE_LIMITER) return unavailable('comments.rateLimit', 'configuration');
   try {
     const result = await env.COMMENT_RATE_LIMITER.limit({ key: rateKey });
-    if (!result || typeof result.success !== 'boolean') return unavailable();
+    if (!result || typeof result.success !== 'boolean') return unavailable('comments.rateLimit', 'invalid_response');
     if (!result.success) {
       return Response.json({ error: 'Too many submission attempts' }, {
         status: 429,
@@ -158,7 +167,7 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
       });
     }
   } catch {
-    return unavailable();
+    return unavailable('comments.rateLimit');
   }
 
   try {
@@ -168,16 +177,23 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
       body: JSON.stringify({ secret: env.TURNSTILE_SECRET_KEY, response: token }),
       signal: AbortSignal.timeout(5000)
     });
-    if (!verification.ok) return response(503, 'Verification unavailable');
+    if (!verification.ok) return unavailable('turnstile.verify', 'http', verification.status);
     const result: unknown = await verification.json();
     // A null JSON result was and remains an unavailable verification response.
-    if (result === null) return response(503, 'Verification unavailable');
-    if (typeof result !== 'object' || !('success' in result) || result.success !== true ||
-        !('hostname' in result) || result.hostname !== env.TURNSTILE_HOSTNAME) {
+    if (result === null) return unavailable('turnstile.verify', 'invalid_response');
+    if (!isRecord(result) || result.success !== true || result.hostname !== env.TURNSTILE_HOSTNAME) {
+      // Siteverify also reports service and configuration failures over HTTP 200.
+      const codes = isRecord(result) && result['error-codes'];
+      if (Array.isArray(codes)) {
+        if (codes.includes('internal-error')) logFailure('turnstile.verify', 'unavailable');
+        else if (codes.includes('invalid-input-secret') || codes.includes('missing-input-secret') || codes.includes('bad-request')) {
+          logFailure('turnstile.verify', 'configuration');
+        }
+      }
       return response(400, 'Verification failed');
     }
   } catch {
-    return response(503, 'Verification unavailable');
+    return unavailable('turnstile.verify');
   }
 
   let comment: CommentRecord;
@@ -185,7 +201,7 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
     comment = await prepareComment(normalized, { id: fields.submissionId });
     serializeComment(comment);
   } catch {
-    return response(503, 'Comment preparation unavailable');
+    return unavailable('comments.prepare');
   }
 
   const { GITHUB_APP_CLIENT_ID: clientId, GITHUB_APP_PRIVATE_KEY: privateKey,
@@ -193,15 +209,20 @@ async function commentRequest(request: Request, env: Cloudflare.Env): Promise<Re
     GITHUB_REPOSITORY: repository, GITHUB_BASE_BRANCH: baseBranch } = env;
   if (!clientId || !privateKey || !installationId ||
       !owner || !ownerPattern.test(owner) || !repository || !repositoryPattern.test(repository) ||
-      !baseBranch || !repositoryPattern.test(baseBranch)) return unavailable();
+      !baseBranch || !repositoryPattern.test(baseBranch)) return unavailable('github.authenticate', 'configuration');
 
+  let githubToken: string;
+  try {
+    githubToken = await createInstallationToken({ clientId, privateKey, installationId, repository });
+  } catch {
+    return unavailable('github.authenticate');
+  }
   try {
     // Repository and branch come only from trusted Worker configuration, never input.
-    const githubToken = await createInstallationToken({ clientId, privateKey, installationId, repository });
     await submitComment({ owner, repository, baseBranch, token: githubToken, slug, comment });
     return Response.json({ submitted: true }, { status: 202, headers: apiHeaders });
   } catch {
-    return unavailable();
+    return unavailable('github.submit');
   }
 }
 

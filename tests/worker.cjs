@@ -28,6 +28,20 @@ test('production preserves the tested runtime without managing public hostnames 
   assert.equal(existsSync('_site/wrangler.production.jsonc'), false);
 });
 
+test('preview and production trace every invocation and keep error logs without invocation logs or exports', () => {
+  for (const config of ['./wrangler.jsonc', './wrangler.production.jsonc']) {
+    const worker = unstable_readConfig({ config });
+    assert.deepEqual(worker.observability, {
+      redact_query_string: true,
+      logs: { enabled: true, invocation_logs: false },
+      traces: { enabled: true, head_sampling_rate: 1 }
+    }, config);
+    assert.equal(worker.logpush, false);
+    assert.ok(!worker.tail_consumers?.length);
+    assert.ok(!worker.streaming_tail_consumers?.length);
+  }
+});
+
 test('preview and production enforce the same comment limit with independent counters', () => {
   const preview = unstable_readConfig({ config: './wrangler.jsonc' });
   const production = unstable_readConfig({ config: './wrangler.production.jsonc' });

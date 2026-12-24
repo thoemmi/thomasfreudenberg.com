@@ -16,7 +16,7 @@ If you email me, I process your address, message and any details you provide to 
 
 The proposed basis for the following purposes is Article 6(1)(f) GDPR, with these specific legitimate interests:
 
-- **Delivery and troubleshooting:** making the blog available, maintaining reliability and identifying broken links from request statistics.
+- **Delivery and troubleshooting:** making the blog available, diagnosing slow or failed requests to the Worker and its external services, and identifying broken links from request statistics.
 - **Abuse prevention:** protecting the website and comment service from automated submissions, excessive requests and misuse of the GitHub integration.
 - **Public discussion:** receiving, moderating and publishing comments, with their context available to later readers. Public GitHub review is a separate disclosure from publication in the blog, as explained below.
 - **Ordinary correspondence:** answering questions and resolving issues raised by readers.
@@ -32,6 +32,14 @@ Cloudflare provides delivery and security services for this website. GitHub Page
 When your browser requests a page or file, the services handling that request receive connection information such as your IP address, the requested URL, browser information and request time. Static pages do not mean that no personal data is processed.
 
 Cloudflare also processes request information to protect the website from abuse. When the replacement comment service is enabled, it uses the visitor's IP address for rate limiting, but does not add that address to the public comment record. Hosting and security logs are separate from the comment files.
+
+**Error diagnostics (prepared for the replacement Worker):** If a comment submission or avatar lookup fails for technical reasons, the blog will log the failed step, a predefined error category and, where available, the upstream HTTP status. For example, a failed GitHub request can be distinguished from a Turnstile outage. These messages do not include comment contents, email addresses or hashes, IP addresses, URLs, credentials or raw error messages. Successful requests, invalid form entries and ordinary rate-limit rejections do not generate these messages.
+
+In the prepared configuration, automatic per-request logs and external exports are disabled. Cloudflare may still attach technical metadata such as timestamps and request identifiers to error records or record uncaught exceptions.
+
+**Request tracing (prepared for the replacement Worker):** To diagnose delays and intermittent failures, the configuration requests a [Cloudflare trace](https://developers.cloudflare.com/workers/observability/traces/) for every Worker invocation, including successful requests. Files served directly without running the Worker do not generate a Worker trace.
+
+Unlike the blog's error messages, traces can include [details of incoming requests and calls to other services](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/), such as timings, status codes, URL paths, browser and device information, selected HTTP headers and approximate location. Query strings are removed, but a URL path can still contain a commenter's email hash or a comment submission ID. These diagnostics are for troubleshooting, not visitor analytics.
 
 [GitHub Pages records visitors' IP addresses for security purposes](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection), including visits made without a GitHub account. Cloudflare's delivery processing and GitHub's origin processing must not be confused with the public comment records.
 
@@ -91,13 +99,14 @@ Some articles still embed GitHub Gists, a GitHub-hosted emoji image or historica
 
 ## Retention of technical data
 
-Public comments, short rate-limit counting windows and providers' technical logs have different purposes and lifetimes. A rate-limit window is not a deletion promise for all request information. This application does not create an additional persistent visitor log or put raw email addresses, IPs or security tokens into public comment files.
+Public comments, short rate-limit counting windows and providers' technical logs and traces have different purposes and lifetimes. A rate-limit window is not a deletion promise for all request information. The application does not put raw email addresses, IPs or security tokens into public comment files.
 
 - **Cloudflare:** its [retention policy](https://www.cloudflare.com/privacypolicy/) considers the processing purpose, data sensitivity, security risks, less data-intensive alternatives and legal or contractual requirements. The HTTP analytics available for this zone have a 31-day lookback at the time of review. That describes the available view, not a maximum lifetime for every underlying record. Turnstile's [seven-day Free-plan analytics view](https://developers.cloudflare.com/turnstile/plans/) likewise does not establish deletion of all bot-detection signals after seven days.
+- **Worker logs and traces:** Cloudflare documents [seven days of retention by default](https://developers.cloudflare.com/observability/pricing/) for stored [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and traces. This period does not apply to all delivery or security records.
 - **GitHub:** its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement#security-and-retention) ties retention to service purposes, legal duties, disputes and enforcing agreements. It does not give a fixed deletion period for all GitHub Pages security logs. These provider records are separate from public repository history.
 - **Gravatar/Automattic:** its [retention policy](https://automattic.com/privacy/) generally limits retention to the purposes of processing and legal requirements. Its approximately 30-day example concerns web-server logs for Automattic's websites; it is not a guarantee that every Gravatar-related record expires after exactly 30 days.
 
-**Configuration check before publication:** before the production Worker starts serving the blog, recheck which logs are enabled, how requests are sampled, where logs are exported and how long they are kept. Neither the absence of application logging statements nor an analytics lookback proves that provider logging is disabled. No new log collection is enabled by this privacy-page update.
+**Configuration check before publication:** confirm the deployed logging and tracing settings, the metadata Cloudflare stores and the effective retention period before the production Worker starts serving the blog.
 
 ## Providers and international processing
 

@@ -122,6 +122,25 @@ test('the fetch options explicitly mask platform IP forwarding and enforce a fiv
   });
 });
 
+test('avatar error logs omit request data, upstream responses and exception details', async t => {
+  const { avatarRequest } = await import('../worker/avatar-proxy.ts');
+  const log = t.mock.method(console, 'error', () => {});
+  const request = () => new Request(`${origin()}/avatars/${hash}`);
+  for (const [stub, expected] of [
+    [async () => new Response('sensitive upstream body', { status: 503 }), { reason: 'http', upstreamStatus: 503 }],
+    [async () => new Response('sensitive', { headers: { 'Content-Type': 'text/html' } }), { reason: 'invalid_response' }],
+    [async () => { throw new Error('sensitive network detail'); }, { reason: 'unavailable' }]
+  ]) {
+    await withUpstream(stub, async () => assert.equal((await avatarRequest(request())).status, 502));
+    assert.deepEqual(log.mock.calls.map(call => call.arguments), [[{ operation: 'gravatar.fetch', ...expected }]]);
+    log.mock.resetCalls();
+  }
+  await withUpstream(image, async () => assert.equal((await avatarRequest(request())).status, 200));
+  assert.equal((await avatarRequest(new Request(`${origin()}/avatars/invalid`))).status, 404);
+  assert.equal((await avatarRequest(new Request(request().url + '?x=1'))).status, 400);
+  assert.equal(log.mock.callCount(), 0);
+});
+
 test('GET and HEAD share the actual workerd cache without varying on visitor headers', async () => {
   const host = origin();
   let calls = 0;

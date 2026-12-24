@@ -1,3 +1,5 @@
+import { logFailure, type Reason } from './logging.ts';
+
 const cacheControl = 'public, max-age=86400';
 const maxBytes = 256 * 1024;
 
@@ -22,6 +24,10 @@ export async function avatarRequest(request: Request): Promise<Response> {
   const key = new Request(url.origin + url.pathname);
   const head = (image: Response) => request.method === 'HEAD'
     ? new Response(null, { status: image.status, headers: image.headers }) : image;
+  const unavailable = (reason: Reason = 'unavailable', status?: number) => {
+    logFailure('gravatar.fetch', reason, status);
+    return failure(502, 'Avatar unavailable', request.method);
+  };
 
   // A cache miss or unavailable cache must not change the privacy boundary.
   try {
@@ -49,7 +55,7 @@ export async function avatarRequest(request: Request): Promise<Response> {
     if (upstream.status !== 200 || !['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(type) ||
         Number(upstream.headers.get('Content-Length')) > maxBytes || !upstream.body) {
       await upstream.body?.cancel();
-      return failure(502, 'Avatar unavailable', request.method);
+      return upstream.status === 200 ? unavailable('invalid_response') : unavailable('http', upstream.status);
     }
 
     const reader = upstream.body.getReader();
@@ -61,11 +67,11 @@ export async function avatarRequest(request: Request): Promise<Response> {
       size += value.byteLength;
       if (size > maxBytes) {
         await reader.cancel();
-        return failure(502, 'Avatar unavailable', request.method);
+        return unavailable('invalid_response');
       }
       chunks.push(value);
     }
-    if (!size) return failure(502, 'Avatar unavailable', request.method);
+    if (!size) return unavailable('invalid_response');
     const bytes = new Uint8Array(size);
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
@@ -84,6 +90,6 @@ export async function avatarRequest(request: Request): Promise<Response> {
     catch { /* A cache write failure must not discard a successfully fetched image. */ }
     return head(image);
   } catch {
-    return failure(502, 'Avatar unavailable', request.method);
+    return unavailable();
   }
 }

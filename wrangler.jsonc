@@ -5,6 +5,12 @@
   // Keep application compatibility flags stable across Wrangler/runtime updates.
   "compatibility_date": "2026-08-01",
   "workers_dev": true,
+  "observability": {
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  "logpush": false,
   // Runtime abuse control; edge rate-limit rules remain owned by Pulumi.
   "ratelimits": [{
     "name": "COMMENT_RATE_LIMITER",
