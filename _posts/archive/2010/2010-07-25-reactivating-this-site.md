@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Reactivating this site'
+description: "After 30 months away from the blog, I’m back. Even a programming fix that seems obvious in hindsight might save someone else a few hours."
 date: 2010-07-25 12:16:40 +02
 comments: true
 disqus_identifier: 257646

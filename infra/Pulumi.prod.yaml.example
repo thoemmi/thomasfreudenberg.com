@@ -1,0 +1,7 @@
+# Domain and the reviewed preview hostname already have versioned defaults in Pulumi.yaml.
+# Account, zone, and existing Analytics site IDs are discovered, not supplied here.
+config: {}
+# Supply ONE shared token through the runtime environment CLOUDFLARE_API_TOKEN,
+# or enter it once through Pulumi's hidden prompt inside the Dev Container:
+# pulumi config set cloudflare:apiToken --secret --stack thoemmi/thomasfreudenberg-com/prod
+# Never put a token value in this template or pass it as a command-line argument.

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'nrw07 - Solution.Technology.Community'
+description: "Just Community is organizing nrw07, a developer conference at Die Börse in Wuppertal, on August 24, 2007."
 date: 2007-04-28 03:20:00 +02
 comments: true
 disqus_identifier: 28203

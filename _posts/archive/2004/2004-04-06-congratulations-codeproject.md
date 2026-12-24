@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Congratulations CodeProject'
+description: "CodeProject just passed one million members. Making registration a requirement for downloads probably helped."
 date: 2004-04-06 09:55:00 +02
 comments: true
 disqus_identifier: 371

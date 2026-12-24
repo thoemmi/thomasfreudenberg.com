@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Setting up exception handling in Visual Studio'
+description: "Ctrl+Alt+E opens the Exceptions dialog in Visual Studio 2003. It took me almost two years to discover that shortcut."
 date: 2005-01-19 22:25:00 +01
 comments: true
 disqus_identifier: 495

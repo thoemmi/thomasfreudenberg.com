@@ -9,7 +9,7 @@ redirect_from:
   - /blog/archive/2007/04/23/cocomment-support-for-cs-2007.aspx
 ---
 
-If you are one of my two regular readers, you may have noticed that I published [many posts](/tag/cocomment/) regarding [coComment](http://www.cocomment.com/). In fact, I published instructions to integrate coComment in original [CommunityServer](/archive/2006/02/08/revised-cocomment-support/) and [CS2.1SP1](/archive/2006/09/19/updated-cocomment-support-for-community-server-2-1/) (for CS2.0 and CS2.1 [Keyvan](http://nayyeri.net/) was faster than me [:p])
+If you are one of my two regular readers, you may have noticed that I published [many posts](/tags/#cocomment) regarding [coComment](http://www.cocomment.com/). In fact, I published instructions to integrate coComment in original [CommunityServer](/archive/2006/02/08/revised-cocomment-support/) and [CS2.1SP1](/archive/2006/09/19/updated-cocomment-support-for-community-server-2-1/) (for CS2.0 and CS2.1 [Keyvan](http://nayyeri.net/) was faster than me [:p])
 
 (if you think I write so much about coComment is because I love it so much, you totally missed the point of my blog)
 
@@ -34,4 +34,3 @@ Open `post.aspx` of your desired blog theme
 3.  and `</CSBlog:WeblogPostCommentForm>` with `</TFr:WeblogPostCommentForm>`
 
 In fact, for me as a non-web developer that approach seems much more natural to me than adding fancy instructions in the web control.
-

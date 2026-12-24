@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'All Firefox Extensions Gone after upgrading to 2.0.7'
+description: "Firefox stopped loading my extensions after an update. Here’s how I got it to rebuild the three files it uses to find them."
 date: 2007-09-20 11:09:00 +02
 comments: true
 disqus_identifier: 40563

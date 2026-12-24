@@ -1,0 +1,6 @@
+{
+  "name": "github-submission-local-test",
+  "main": "./github-submission-worker.mjs",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false
+}
