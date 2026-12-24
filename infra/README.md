@@ -1,6 +1,6 @@
 # Website infrastructure
 
-This is the Pulumi TypeScript project `thomasfreudenberg-com`. One Cloudflare provider and one shared credential serve protected Turnstile, adopted Web Analytics, staged DNS, the apex Worker Custom Domain, redirects and read-only legacy route checks. Account, zone, and Analytics site IDs are discovered from the configured domain. The prepared configuration requests global browser-RUM deactivation in the existing protected Analytics site; it does not delete the site or collected data. [Pulumi update 3](https://app.pulumi.com/thoemmi/thomasfreudenberg-com/prod/updates/3) created the protected preview widget on December 13. Only the preview build and Worker use this widget. DNS and legacy routes remain unadopted; no ruleset or Custom Domain is active on the website.
+This is the Pulumi TypeScript project `thomasfreudenberg-com`. One Cloudflare provider and one shared credential serve protected Turnstile, adopted Web Analytics, staged DNS, the apex Worker Custom Domain, redirects and read-only legacy route checks. Account, zone, and Analytics site IDs are discovered from the configured domain. The prepared configuration requests global browser-RUM deactivation in the existing protected Analytics site; it does not delete the site or collected data. [Pulumi update 3](https://app.pulumi.com/thoemmi/thomasfreudenberg-com/prod/updates/3) created the protected preview widget on December 13. Only the preview build and Worker use this widget. [Pulumi update 5](https://app.pulumi.com/thoemmi/thomasfreudenberg-com/prod/updates/5) adopted the five protected Pages A records without changing DNS. Legacy routes remain external; no website ruleset or Custom Domain is active.
 
 ## Local validation
 
@@ -45,7 +45,7 @@ Alternatively, a future GitHub Actions infrastructure workflow can supply `CLOUD
 The shared credential needs these permissions for discovery and the current preview:
 
 - Account: Turnstile Edit, restricted to the intended account.
-- Account: Account Settings Read, restricted to that same account, for Analytics discovery/import reads. This also reads other account settings.
+- Account: Account Settings Read, restricted to that same account, for Analytics discovery/import reads. The [beacon change](../docs/dns-cutover.md#temporary-beacon-permission) requires temporary Account Settings Edit and separate approval.
 - Zone: Zone Read, restricted to `thomasfreudenberg.com`, for domain/account discovery.
 
 The [approved and verified inventory read extension](../docs/cloudflare-token-read-extension-2026-11-28.md) adds only DNS Read, Workers Routes Read, Zone WAF Read, and Single Redirect/Dynamic URL Redirects Read in that same zone. It was saved after action-time confirmation on November 28. The unchanged encrypted token now reads DNS/routes/rulesets successfully, with existing grants, expiry and conditions preserved. Token metadata remains 403; do not grant API Tokens Read/Write to bypass that restriction. No secret replacement or Pulumi configuration update was needed.
@@ -60,12 +60,12 @@ Keep a private encrypted-file backup or save the shared token in a password mana
 
 ## Configuration and reviewed preview
 
-The project targets the personal Pulumi Cloud backend. `Pulumi.yaml` supplies the production apex (`domainName`), the independent workers.dev preview host (`commentHostname`) and `websiteHosting: turnstile`. Keep the hosts distinct; do not repoint the preview widget to production.
+The project targets the personal Pulumi Cloud backend. `Pulumi.yaml` supplies the production apex (`domainName`), the independent workers.dev preview host (`commentHostname`) and the pre-import default `websiteHosting: turnstile`. **For the beacon change, verify that the `prod` stack overrides this with `websiteHosting: pages`.** Keep the hosts distinct; do not repoint the preview widget to production.
 
 Use the [DNS cutover and rollback runbook](../docs/dns-cutover.md) for all `websiteHosting` values and checks. [The stage table](hosting.ts) keeps www and apex independent. This is a manual sequence, not a workflow: Pulumi sees a desired end state, not the operator's last successful gate. Check the exact preview against live inventory and state at every step. The mock test compares declarations in both directions, not actual Cloudflare operations.
 
-- `turnstile` is the pre-DNS stage. Both widgets are provisioned; expect five unchanged resources. All subsequent stages retain both widgets. Never switch back to this stage once DNS is managed.
-- `adopt` requires the existing managed apex widget before declaring the five protected DNS imports. Both initial stages [retain the Analytics enabled input](https://www.pulumi.com/docs/iac/concepts/resources/options/ignorechanges/); verify it against the live setting first. Next use `pages` without import options and approve the RUM change separately. The historical `github-pages` stage combines imports, RSS and RUM; do not use it for adoption or recovery.
+- Never return to `turnstile` (omits managed DNS), `adopt` (composite import IDs cause five replacements after CLI import) or the historical `github-pages` stage (combines imports and rule changes).
+- `pages` keeps all five protected DNS records and both widgets unchanged. Before deactivation, only the protected Analytics site's `enabled: true → false` update should appear. Afterward require ten unchanged resources.
 - `legacy-routes.ts` reads the existing `${domainName}/blog/*` and `*.${domainName}/blog/*` routes to `redirects`. A missing, duplicate or retargeted route, malformed ID or truncated inventory stops the preview. Neither route is declared, imported or updated. Workers Routes Read suffices for this check, not for [Custom Domain cutover and recovery](../docs/dns-cutover.md#permissions-for-cutover-and-recovery).
 - The DNS program checks exact names, address types and original settings. Every DNS stage checks Custom Domain ownership and rejects any www binding. Before releasing apex DNS or creating its binding, it requires the apex Turnstile hostname and production Worker with assets. Since December 24, the shared credential has Workers Metadata Read-Only across this account. Script and Custom Domain lookups now succeed. DNS, Workers Routes and Worker writes remain outside this grant.
 - `www-redirect` and `restore-www` only change the address of the protected `website-www` record between `185.199.109.153` and `192.0.2.1`. The proxy and TTL Auto are unchanged. Only `restore-apex` can recreate missing Pages addresses. Stable names preserve surviving records; neither recovery path imports records.
@@ -119,14 +119,14 @@ Private encrypted before/after snapshots of the three-resource correction are re
 
 ## Remaining resource inventory
 
-The [initial inventory](../docs/cloudflare-resource-inventory-2026-11-28.md) predates the two protected Turnstile widgets and private production Worker. As of December 24, 2026, both widgets and Analytics are managed. There are no website Custom Domains or active Single Redirect or rate-limit entrypoints.
+The [initial inventory](../docs/cloudflare-resource-inventory-2026-11-28.md) predates the two protected Turnstile widgets and private production Worker. As of December 24, 2026, both widgets, Analytics and the five Pages addresses are managed. There are no website Custom Domains or active Single Redirect or rate-limit entrypoints.
 
 | Existing Cloudflare resources | Initial `adopt` preview | Managed stages |
 | --- | --- | --- |
 | Four apex A records and one www A record (all proxied, TTL 1) | Five protected imports | Keep www protected; update its address in place. Only the apex switches to a Worker Custom Domain. |
 | Apex and wildcard subdomain `/blog/*` routes to `redirects` | No imports | Read-only verification in every stage |
 
-These are candidates, not an instruction to import. Require a fresh `adopt` preview with only five protected DNS imports and five unchanged resources. Reject any proposed Worker route operation in every stage. Never switch directly to `workers`: both intermediate DNS ownership and the production service are checked first.
+Do not repeat DNS adoption. Reject any proposed Worker route operation in every stage. Never switch directly to `workers`: both intermediate DNS ownership and the production service are checked first.
 
 Keep Worker code/assets/bindings Wrangler-owned and preserve the legacy production redirect service. Do not adopt the zone, unrelated DNS, or an unreviewed whole ruleset. The canonical apex and Free-plan zone-wide path scope are explicitly chosen. The [edge rule](#comment-edge-rule-acceptance) remains inactive until the approved cutover.
 
