@@ -44,17 +44,25 @@ Keep `thomasfreudenberg.com/blog/*` and `*.thomasfreudenberg.com/blog/*` on `red
 
 ## Permissions for cutover and recovery
 
-| Operation | Scope to verify on the shared Pulumi token |
-| --- | --- |
-| Preview the five existing A records (`adopt`) | Existing read access suffices. No new write grants for this preview. |
-| Disable the browser beacon separately (`pages`) | [Account Settings Write](https://developers.cloudflare.com/api/resources/rum/subresources/site_info/methods/update/) on the account, only for this change. |
-| [Delete](https://developers.cloudflare.com/api/dns/records/methods/delete/) and [restore](https://developers.cloudflare.com/api/dns/records/methods/create/) the Pages records | DNS Write, restricted to the website zone. |
-| [List Custom Domains](https://developers.cloudflare.com/api/workers/domains/methods/list/) and find the production Worker with assets | Check account-level Workers inventory access with Pulumi's credential. Reading the two legacy routes alone is insufficient. |
-| [Attach](https://developers.cloudflare.com/api/workers/domains/methods/update/) and [detach](https://developers.cloudflare.com/api/workers/domains/methods/delete/) Custom Domains | Require Workers Routes Write only on `thomasfreudenberg.com` as well as account-level Workers access covering **both** operations. The detach API lists Workers Admin or legacy Workers Scripts Write, not Editor. |
+**Proposed changes only.** Under [User API tokens](https://dash.cloudflare.com/profile/api-tokens), edit `pulumi-thomasfreudenberg-com` in place. Do not edit the GitHub deployment token, create a token, rotate its value or grant token administration. Compare the summary before each save and obtain approval for that stage only.
 
-[Cloudflare's Workers guide](https://developers.cloudflare.com/workers/authorization/workers/#routes-and-custom-domains) requires the zone permission even though the endpoint summaries list only Workers permissions. Custom Domains do not support per-Worker roles. Do not assume an Editor grant covers recovery. Review any temporary, broader access separately before detaching DNS; remove it only once recovery no longer needs it. Never change the two legacy routes as part of this procedure.
+Keep the [existing selectors and conditions](cloudflare-token-read-extension-2026-11-28.md#pre-save-dashboard-comparison): just the account owning the zone and just `thomasfreudenberg.com`, no IP or start restriction, expiry `2027-02-20T22:59:59Z`. Preserve Turnstile Edit and Account Settings Read; preserve Zone, Analytics, DNS and Workers Routes reads and the current WAF and Single Redirect grants. Stop on any mismatch. The token cannot read its full policy; do not replace it from a partial API response.
 
-Before releasing DNS protection, require a successful domain lookup and visibility of the exact production Worker with assets through **Pulumi's** credential. An empty script list can reflect limited access. A successful Wrangler lookup does not prove Pulumi can recover a domain. Do not test permissions with a live write.
+| When | Change from baseline | When to remove it |
+| --- | --- | --- |
+| Inventory before cutover | Add **Workers Metadata Read-Only** at Workers product scope in this account. This includes settings, logs and traces of all Workers, not source or secret values. No additional write permission for the `adopt` preview. | Retain only the read access needed for managed domains. |
+| Separately approved beacon deactivation (`pages`) | Temporarily elevate Account Settings to [Write](https://developers.cloudflare.com/api/rum/site-info/methods/update/) (Edit). This is broader than Analytics. | Restore Read after verifying RUM is off and the `pages` preview is clean. Recovery keeps RUM off. |
+| Before releasing any DNS protection | In the **website zone only**, elevate DNS and Workers Routes to Write. In the **account**, verify the exact Workers grant for both directions below. | After the agreed recovery period or verified rollback, restore DNS and Workers Routes Read and remove temporary Workers write access. Recheck reads and preview. |
+
+[DNS deletion](https://developers.cloudflare.com/api/dns/records/methods/delete/) and [restoration](https://developers.cloudflare.com/api/dns/records/methods/create/) require DNS Write. Zone grants cover more than the five records and can affect the two legacy routes. Leave all unrelated records and both routes untouched.
+
+[Cloudflare's Workers guide](https://developers.cloudflare.com/workers/authorization/workers/#routes-and-custom-domains) requires Workers Routes Write for Custom Domains and excludes per-Worker roles. Both [attach](https://developers.cloudflare.com/api/workers/domains/methods/update/) and [detach](https://developers.cloudflare.com/api/workers/domains/methods/delete/) list legacy Workers Scripts Write. **Do not assume Editor covers recovery**: the detach API omits Editor. If the legacy grant is unavailable or maps only to Editor, stop and review Workers Admin separately. It would allow creating and deleting Workers across the account. Do not select it automatically.
+
+### Before saving and after each approved change
+
+1. If the user-token editor lacks Metadata Read-Only, stop before saving. [Workers Scripts Read](https://developers.cloudflare.com/workers/authorization/workers/#legacy-workers-permissions) also exposes source code and needs separate approval.
+2. With the encrypted **Pulumi** credential, verify the same active token ID, expiry, account and zone. Repeat the two [provider lookups](../infra/worker-domains.ts) with complete pagination: [list Worker scripts](https://developers.cloudflare.com/api/workers/legacy/scripts/methods/list/) must return exactly one `thomasfreudenberg-com` with `has_assets: true`; [list domains](https://developers.cloudflare.com/api/workers/domains/methods/list/) filtered by zone must succeed, with neither website hostname attached before cutover. A 403 is not an empty inventory.
+3. Recheck DNS, legacy routes, both rule entrypoints, widgets and Analytics, then run the current-stage preview. The initial `turnstile` preview should report five unchanged resources. It skips both Worker lookups, so a clean preview alone does not establish access. Neither GETs nor Wrangler prove write or recovery rights. Never probe with a live write.
 
 ## Proposed sequence
 
