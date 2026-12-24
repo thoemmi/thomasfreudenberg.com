@@ -37,9 +37,7 @@ See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/) and
 
 ## Usage and performance statistics
 
-The prepared configuration disables Cloudflare Web Analytics' browser beacon (Real User Monitoring, or RUM) for all visitors. This replaces the earlier plan to include EU visitors in browser-based analytics. No replacement browser analytics script or analytics consent dialog is included in this version of the website.
-
-**This is a prepared change, not a statement that the live Cloudflare configuration has already been changed.** Before publication, the applied setting and the absence of the browser beacon must be verified on the actual website.
+The Cloudflare Web Analytics browser beacon (Real User Monitoring, or RUM) is disabled for all visitors. This blog does not use a replacement browser analytics script or display an analytics consent dialog.
 
 Cloudflare's ordinary website-delivery and security processing described above remains separate. Its server-side summaries can show information such as request counts, transferred data and security events without an additional analytics script in your browser. Disabling RUM does not stop that processing, delete previously collected analytics data or mean that server-side processing is anonymous. No additional analytics logging, visitor identifiers or profiling are introduced by this change. See [Cloudflare's server-side Analytics documentation](https://developers.cloudflare.com/analytics/account-and-zone-analytics/zone-analytics/).
 
