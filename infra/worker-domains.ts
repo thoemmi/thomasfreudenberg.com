@@ -23,14 +23,14 @@ export async function requireProductionWorker({ accountId, service, provider }: 
   }
 }
 
-export function declareWebsiteWorkerDomain(
-  { accountId, zoneId, service, provider }: WorkerSettings,
-  host: 'www' | 'apex', hostname: string, protect: boolean
+export function declareApexDomain(
+  { accountId, zoneId, service, provider, domainName }: WorkerSettings & { domainName: string },
+  protect: boolean
 ) {
-  return new cloudflare.WorkersCustomDomain(`website-${host}-domain`, {
+  return new cloudflare.WorkersCustomDomain('website-apex-domain', {
     accountId,
     zoneId,
-    hostname,
+    hostname: domainName,
     service,
     enabled: true,
     previewsEnabled: false

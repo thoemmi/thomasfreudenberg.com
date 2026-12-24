@@ -20,19 +20,26 @@ const record = (name, n) => ({
   content: `185.199.${n}.153`, ttl: 1, proxied: true
 });
 const pages = [record(www, 109), ...[108, 109, 110, 111].map(n => record(apex, n))];
+const placeholder = { ...pages[0], content: '192.0.2.1' };
+const redirected = [placeholder, ...pages.slice(1)];
+const entrypoint = { id: 'd'.repeat(32), kind: 'zone', phase: 'http_request_dynamic_redirect' };
 const domain = hostname => ({ hostname, zoneId, service, enabled: true, previewsEnabled: false });
 const legacyRoutes = [apex, '*.' + apex].map((host, i) => ({
   id: String(i + 1).repeat(32), pattern: host + '/blog/*', script: 'redirects'
 }));
 
 async function plan(stage, { dns = pages, routes = legacyRoutes, domains = [], scripts = [{ id: service, hasAssets: true }],
-  widgets = [productionWidget] } = {}) {
+  widgets = [productionWidget], rulesets = [entrypoint], rules = [] } = {}) {
   const hosting = hostingStage(stage);
   const resources = {};
   await runtime.setMocks({
     call({ token, inputs }) {
       switch (token.split(':').pop()) {
         case 'getWorkersRoutes': return { results: routes };
+        case 'getRulesets': return { rulesets };
+        case 'getRuleset':
+          assert.deepEqual(inputs, { zoneId, id: entrypoint.id });
+          return { rules };
         case 'getDnsRecords': return { results: dns.filter(r => r.name === inputs.name.exact) };
         case 'getWorkersCustomDomains': return { results: domains };
         case 'getWorkersScripts': return { results: scripts };
@@ -151,9 +158,12 @@ test('each step changes only the intended resources; reverse the actual sequence
   async function step(stage, ...changed) {
     // Feed the previous declarations back as the live inventory.
     const props = Object.values(previous).map(r => r.props);
-    const dns = props.filter(p => p.type === 'A').map(p => pages.find(r => r.name === p.name && r.content === p.content));
+    const dns = props.filter(p => p.type === 'A').map(p =>
+      [...pages, placeholder].find(r => r.name === p.name && r.content === p.content));
     const domains = props.filter(p => p.hostname);
-    const next = await plan(stage, { dns, domains });
+    const next = await plan(stage, { dns, domains, rules: previous[redirects]?.props.rules });
+    assert.equal(next[wwwRecord].protect, true);
+    assert.equal(next[wwwDomain], undefined);
     const untouched = obj => Object.fromEntries(Object.entries(obj).filter(([name]) => !changed.includes(name)));
     assert.deepEqual(untouched(next), untouched(previous), stage);
     for (const name of changed) {
@@ -166,67 +176,121 @@ test('each step changes only the intended resources; reverse the actual sequence
   }
   await step('redirects', redirects);
   assert.deepEqual(previous[redirects].props.rules.map(r => r.ref), ['legacy_rss_to_feed', 'www_to_apex']);
-  await step('release-www-dns', wwwRecord);
-  await step('detach-www', wwwRecord);
-  await step('www-worker', wwwDomain);
+  const [rss, canonical] = previous[redirects].props.rules;
+  assert.deepEqual(rss.actionParameters.fromValue, {
+    statusCode: 301, preserveQueryString: false, targetUrl: { value: 'https://example.com/feed.xml' }
+  });
+  assert.equal(canonical.expression, 'http.host eq "www.example.com"');
+  assert.deepEqual(canonical.actionParameters.fromValue, {
+    statusCode: 308, preserveQueryString: true,
+    targetUrl: { expression: 'concat("https://example.com", raw.http.request.uri.path)' }
+  });
+  await step('www-redirect', wwwRecord);
+  assert.deepEqual(previous[wwwRecord].props, { ...initial[wwwRecord].props, content: '192.0.2.1' });
   await step('rate-limit', limit);
   await step('release-apex-dns', ...apexRecords);
   await step('detach-apex', ...apexRecords);
   await step('workers', apexDomain);
-  assert.deepEqual(Object.keys(previous).sort(), [wwwDomain, apexDomain, redirects, limit].sort());
+  assert.deepEqual(Object.keys(previous).sort(), [wwwRecord, apexDomain, redirects, limit].sort());
+  assert.equal(previous[apexDomain].props.hostname, apex);
   await step('release-apex-domain', apexDomain);
   await step('detach-apex', apexDomain);
   await step('restore-apex', ...apexRecords);
   await step('release-rate-limit', limit);
-  await step('www-worker', limit);
-  await step('release-www-domain', wwwDomain);
-  await step('detach-www', wwwDomain);
+  await step('www-redirect', limit);
   await step('restore-www', wwwRecord);
+  assert.deepEqual(previous[wwwRecord], initial[wwwRecord]);
   await step('release-redirects', redirects);
   await step('pages', redirects);
   assert.deepEqual(previous, initial);
 });
 
+test('check both redirects before changing www and allow idempotent retries and recovery', async () => {
+  const rules = (await plan('redirects'))[redirects].props.rules;
+  for (const rulesets of [[], [entrypoint, entrypoint], [{ ...entrypoint, id: '' }], [{ ...entrypoint, kind: 'custom' }],
+    [entrypoint, ...Array(999).fill({ phase: 'other' })]]) {
+    await assert.rejects(plan('www-redirect', { rulesets, rules }), /redirect entrypoint/);
+  }
+  for (const mutate of [
+    r => r.pop(), r => r.reverse(), r => { r[0].expression = 'true'; },
+    r => { r[0].actionParameters.fromValue.targetUrl.value = 'https://www.example.com/feed.xml'; },
+    r => { r[1].enabled = false; }, r => { r[1].expression = 'false'; },
+    r => { r[1].actionParameters.fromValue.statusCode = 302; },
+    r => { r[1].actionParameters.fromValue.preserveQueryString = false; },
+    r => { r[1].actionParameters.fromValue.targetUrl.expression = 'http.host'; }
+  ]) {
+    const changed = structuredClone(rules);
+    mutate(changed);
+    await assert.rejects(plan('www-redirect', { rules: changed }), /live www redirect/);
+  }
+  const switched = await plan('www-redirect', { rules });
+  assert.deepEqual(await plan('www-redirect', { dns: redirected, rules }), switched);
+  // A broken redirect must not block putting the Pages address back.
+  const restored = await plan('restore-www', { dns: redirected, rulesets: [] });
+  assert.deepEqual(restored, await plan('restore-www'));
+  assert.deepEqual(restored, await plan('redirects'));
+});
+
+test('www stays protected at the expected address and never has a Worker binding', async () => {
+  for (const stage of ['release-www-dns', 'detach-www', 'www-worker', 'release-www-domain']) {
+    await assert.rejects(plan(stage), /Invalid websiteHosting/);
+  }
+  for (const stage of ['adopt', 'pages', 'redirects', 'release-redirects']) {
+    await assert.rejects(plan(stage, { dns: redirected }), /DNS/);
+  }
+  for (const stage of ['rate-limit', 'release-apex-dns', 'workers']) {
+    await assert.rejects(plan(stage), /DNS/);
+  }
+  for (const dns of [pages.slice(1), [...pages, pages[0]], [...pages, placeholder]]) {
+    await assert.rejects(plan('restore-www', { dns }), /DNS/);
+  }
+  await assert.rejects(plan('www-redirect', { domains: [domain(www)] }), /Custom Domain/);
+  await assert.rejects(plan('workers', { dns: [placeholder], domains: [domain(www)] }), /Custom Domain/);
+});
+
 test('a partially removed apex can be restored without touching www or reimporting survivors', async () => {
-  const domains = [domain(www)];
-  const restored = await plan('restore-apex', { dns: pages.slice(2, 4), domains });
-  const healthy = await plan('rate-limit', { dns: pages.slice(1), domains });
+  const restored = await plan('restore-apex', { dns: [placeholder, ...pages.slice(2, 4)] });
+  const healthy = await plan('rate-limit', { dns: redirected });
   assert.deepEqual(restored, healthy);
-  assert.equal(restored[wwwDomain].protect, true);
+  assert.equal(restored[wwwRecord].protect, true);
   for (const name of apexRecords) {
     assert.equal(restored[name].id, undefined);
     assert.equal(restored[name].protect, true);
   }
-  await assert.rejects(plan('rate-limit', { dns: pages.slice(2), domains }), /Missing Pages/);
-  await assert.rejects(plan('restore-apex', { dns: [], domains: [...domains, domain(apex)] }), /Detach/);
+  await assert.rejects(plan('rate-limit', { dns: [placeholder, ...pages.slice(2)] }), /Missing Pages/);
+  await assert.rejects(plan('restore-apex', { dns: [placeholder], domains: [domain(apex)] }), /Detach/);
 });
 
-test('stop before taking over a nonempty hostname or releasing DNS without a production target', async () => {
+test('stop before taking over a nonempty apex or releasing DNS without a production target', async () => {
   await assert.rejects(plan('unknown'), /Invalid websiteHosting/);
-  await assert.rejects(plan('workers'), /existing binding/);
-  await assert.rejects(plan('www-worker'), /empty hostname/);
+  await assert.rejects(plan('workers', { dns: redirected }), /empty hostname/);
   for (const widgets of [[], [productionWidget, productionWidget],
     [{ ...productionWidget, domains: ['preview.example.com'] }],
     [{ ...productionWidget, domains: [apex, www] }]]) {
-    await assert.rejects(plan('release-www-dns', { widgets }), /Turnstile/);
+    await assert.rejects(plan('release-apex-dns', { dns: redirected, widgets }), /Turnstile/);
   }
-  await assert.rejects(plan('detach-www', { scripts: [] }), /production Worker/);
-  await assert.rejects(plan('www-worker', {
-    dns: pages.slice(1), scripts: [{ id: service, hasAssets: false }]
+  await assert.rejects(plan('detach-apex', { dns: redirected, scripts: [] }), /production Worker/);
+  await assert.rejects(plan('workers', {
+    dns: [placeholder], scripts: [{ id: service, hasAssets: false }]
   }), /production Worker/);
-  await assert.rejects(plan('detach-www', {
-    dns: pages.slice(1), domains: [{ ...domain(www), service: 'foreign' }]
+  await assert.rejects(plan('detach-apex', {
+    dns: [placeholder], domains: [{ ...domain(apex), service: 'foreign' }]
   }), /owner/);
+  for (const settings of [{ enabled: false }, { previewsEnabled: true }]) {
+    await assert.rejects(plan('workers', {
+      dns: [placeholder], domains: [{ ...domain(apex), ...settings }]
+    }), /routing settings/);
+  }
 });
 
 test('refuse unexpected DNS addresses, changed settings and truncated inventories even in recovery', async () => {
   for (const extra of [
     { ...pages[0], type: 'CNAME' }, { ...pages[0], type: 'AAAA' },
     { ...pages[0], proxied: false }, { ...pages[0], ttl: 300 },
-    { ...pages[0], content: '192.0.2.1' }
+    { ...pages[0], content: '192.0.2.2' }
   ]) {
     await assert.rejects(plan('restore-www', { dns: [extra, ...pages.slice(1)] }), /DNS/);
   }
-  await assert.rejects(plan('detach-www', { dns: [...pages, pages[0]] }), /Duplicate/);
+  await assert.rejects(plan('detach-apex', { dns: [...redirected, pages[1]] }), /Duplicate/);
   await assert.rejects(plan('adopt', { dns: [...pages, ...Array(1000).fill(pages[1])] }), /Incomplete/);
 });

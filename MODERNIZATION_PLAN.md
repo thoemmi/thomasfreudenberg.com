@@ -70,7 +70,7 @@ Before any production cutover, DNS, the Cloudflare configuration, GitHub setting
 
 These points will not be decided implicitly. They only block the phase in which they are actually required.
 
-- [x] **Canonical hostname:** keep `thomasfreudenberg.com` and redirect `www` to its HTTPS apex, preserving path and query; explicitly chosen November 29, 2026. Preparation only, without deployment/activation approval.
+- [x] **Canonical hostname:** keep `thomasfreudenberg.com` and redirect `www` to its HTTPS apex, preserving path and query with a 308 at the edge (no www Worker binding); explicitly chosen November 29, 2026. Preparation only, without deployment/activation approval.
 - [x] **Theme source:** include Minimal Mistakes as a pinned gem for reproducible local and CI builds.
 - [x] **Cloudflare Web Analytics:** the November 21 EU-inclusion choice is superseded by the November 29 approval to prepare global browser-RUM deactivation. No consent-dependent analytics or consent dialog is introduced. This does not authorize import, deployment, or a live settings change.
 - [x] **Comment limits:** the user approved the field, format, link, and initial rate-limit rules recorded above.
@@ -115,7 +115,7 @@ flowchart TD
     subgraph Infrastructure["Infrastructure as Code"]
         DevContainer["Dev Container"] --> Pulumi["Pulumi TypeScript"]
         Pulumi --> ControlPlane["Cloudflare control plane"]
-        ControlPlane --> Domains["DNS + custom domains + redirects"]
+        ControlPlane --> Domains["DNS + apex Custom Domain + redirects"]
         ControlPlane --> Analytics["Existing Web Analytics site<br/>Browser RUM disabled"]
         ControlPlane --> TurnstileResource["Turnstile configuration"]
         ControlPlane --> Protection["Rate-limit rules"]
@@ -126,7 +126,7 @@ flowchart TD
     Protection -. protects .-> CommentApi
 ```
 
-Pulumi and Wrangler must not own the same resource configuration. In particular, Pulumi manages custom domains, so `wrangler.jsonc` must not contain corresponding `routes`.
+Pulumi owns the apex Worker Custom Domain, the proxied `www` record and redirect rules. Neither Wrangler configuration may declare competing domains or routes.
 
 ## Phase 0: Plan and safe working basis
 
@@ -308,7 +308,7 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 - [x] Isolate DNS adoption. December 19: after excluding both routes, the authenticated `adopt` preview showed five protected A-record imports and four unchanged resources. The default preview also proposed the RSS rule and RUM deactivation. Neither preview proposed any Worker route operation; encrypted configuration and checkpoint stayed unchanged.
 - [x] Investigate both `/blog/*` routes (December 19, read-only). Neither Wrangler config, the GitHub searches nor any of the three visible Pulumi stacks showed another route manager. From June 20, 2025 to December 19, 2026, both route IDs yielded only 76 audit views, all by the shared Pulumi token. Workers Builds returned 403; exclusive ownership is not proven.
 - [x] Keep both routes outside Pulumi management by user decision. The live `redirects` Worker only maps `/bulk1` and `/bulk2`; neither matches the routed paths. All four root and `/blog` probes returned 404; the sampled ASPX redirect still came back as a document. Neither route was changed.
-- [ ] Before cutover, approve actual adoption and retirement of the five GitHub Pages A records. Review the [proposed sequence](docs/dns-cutover.md#proposed-sequence) with a fresh inventory; keep the zone, unrelated DNS and managed rulesets outside Pulumi.
+- [ ] Before cutover, approve actual adoption of all five Pages A records, the in-place www update and retirement of only the four apex records. Review the [proposed sequence](docs/dns-cutover.md#proposed-sequence) with a fresh inventory; keep the zone, unrelated DNS and managed rulesets outside Pulumi.
 - [x] Prepare the five existing website A records in Pulumi at unchanged values, with discovered IDs and deletion protection; verify the ordinary preview without performing an import or deployment. Actual adoption remains separately gated.
 - [x] Replace the initial route import declarations with read-only checks in every stage. All six offline tests pass, covering DNS-only adoption, invalid route inventories, cutover and recovery without managed routes.
 - [x] Declare the Turnstile widget locally with required account/hostname configuration.
@@ -323,12 +323,12 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 - [x] Remove the one-time programmatic import marker after adoption and run the ordinary preview; the canonical-ID-triggered re-import/replacement is gone, but the remaining Analytics update is documented, not accepted.
 - [x] Investigate the remaining Analytics output-state mismatch without mutation; November 22: raw-state null replacements explain why visible booleans alone do not help. An in-memory provider Read regenerates consistent metadata, Diff reports no change, and another Read preserves that result. This is diagnostic evidence only, not backend repair or normal-preview acceptance.
 - [x] Execute the separately approved, narrowly guarded state correction with a fresh encrypted backup and canonical CLI secret re-encryption; November 28: only enabled/lite/raw-state-delta changed semantically, backend encryption and exact candidate identity verified, and ordinary preview is create1 widget/same3 with Analytics unchanged. No Cloudflare setting or widget was changed; provisioning remains separately gated.
-- [x] Prepare protected Worker Custom Domains for the existing Apex/www hostnames behind an inactive hosting selection, and preview both modes without overlapping DNS ownership. Actual provisioning/cutover remains separately gated; the canonical-hostname choice was closed on November 29.
+- [x] Prepare protected Worker Custom Domains behind an inactive hosting selection. The original November preview included both names; the December 24 design keeps only the apex binding. Provisioning and cutover remain separately gated.
 - [x] Prepare protected canonical redirect and edge rate-limit declarations behind the inactive Worker-hosting selection; verify typechecking and the exact preview scope. November 29: two proposed zone rulesets, with existing infrastructure unchanged; subsequent server-side validation is accepted below, not hosted enforcement.
 - [x] Complete Cloudflare's ruleset dry-run validation after separately approved zone-scoped write rights. November 29: both exact `POST /rulesets?dry_run=true` requests return HTTP200/success/null result; workers-mode preview exits0 without diagnostics. This does not authorize provisioning or prove deployed behavior.
 - [x] Prepare and compare an unsaved shared-token extension for the ruleset dry run: Zone WAF Edit and Single Redirect Edit only on `thomasfreudenberg.com`, preserving every existing grant, account/zone selector, expiry and condition. November 29: exact Dashboard summary/JSON comparison passed; initially stopped before saving for action-time confirmation.
 - [x] Save that reviewed token extension after explicit confirmation, then repeat CLI/API checks and the isolated workers-mode preview without applying infrastructure. November 29: nine permissions saved without rotation; token identity/expiry remain unchanged, token administration still returns403, and both previews/direct dry runs pass without infrastructure/state/configuration changes.
-- [x] Prepare a real HTTP301 from the legacy `/blog/rss.aspx` feed to the canonical HTTPS `/feed.xml` in both hosting modes, before the retained legacy Worker routes. November 30: protected apex/www rule, case-insensitive path and no old query parameters; infrastructure typechecking, both previews and exact nonpersisting Cloudflare validations pass. Existing www canonicalization and comment rate limiting remain workers-only. No apply or live redirect acceptance is claimed.
+- [x] Prepare a real HTTP301 from the legacy `/blog/rss.aspx` feed to the canonical HTTPS `/feed.xml` in both hosting modes, before the retained legacy Worker routes. November 30: protected apex/www rule, case-insensitive path and no old query parameters; infrastructure typechecking, both previews and exact nonpersisting Cloudflare validations pass. The staged cutover now enables www canonicalization before changing its address and adds the rate limit separately. No apply or live redirect acceptance is claimed.
 - [x] Protect the prepared Turnstile widget against accidental Pulumi deletion/replacement.
 - [x] Apply deletion protection to all currently declared critical resources: Analytics, Turnstile, DNS, Custom Domains and rulesets. November 29: both previews verify `protect: true` for each relevant declaration; future additions must retain this protection.
 - [x] Keep the shared token secret when read from runtime environment or encrypted standard provider configuration, and retain secret-marked asynchronous Turnstile outputs; no plaintext secret output.
@@ -341,7 +341,7 @@ Acceptance: one anonymous test comment creates exactly one reviewable pull reque
 
 Acceptance: Pulumi describes the agreed durable infrastructure, and a preview contains only understood and intentional changes.
 
-Current scope (December 24, 2026): the project defaults to `websiteHosting: turnstile` before DNS adoption. The protected Analytics site and both protected Turnstile widgets are in state. Both legacy Worker routes remain external and read-only. Browser RUM is still enabled. The preview Worker is active on workers.dev only. The production Worker has its own Turnstile bindings but no public address. GitHub Pages still serves the website. Custom Domains and proposed Cloudflare rules for RSS, www and comment rate limiting are not active. Recheck the live inventory and preview before any separately approved operation.
+Current scope (December 24, 2026): the project defaults to `websiteHosting: turnstile` before DNS adoption. The protected Analytics site and both protected Turnstile widgets are in state. Both legacy Worker routes remain external and read-only. Browser RUM is still enabled. The preview Worker is active on workers.dev only. The production Worker has its own Turnstile bindings but no public address. GitHub Pages still serves the website. The apex Custom Domain and proposed Cloudflare rules for RSS, www and comment rate limiting are not active. Recheck the live inventory and preview before any separately approved operation.
 
 Optional later reproducibility follow-up (November 21, 2026): the user explicitly deferred creating a bootstrap/provisioning script; it is not a current requirement. The GitHub provider can manage repository selection for an existing App installation, but its current resource catalog does not expose App registration, registration-permission updates, or private-key generation. A future Bash/PowerShell/`gh` workflow could orchestrate supported APIs and GitHub's manifest registration flow while retaining the required interactive approval and external secret inputs. It must not rely on undocumented UI endpoints or cause Pulumi and Wrangler to manage the same Worker code or bindings. No script or new provider dependency was added.
 
@@ -388,7 +388,7 @@ Acceptance: `main` contains the complete current website history and can be buil
 ## Phase 10: Production cutover
 
 - [x] Prepare the [DNS cutover and rollback runbook](docs/dns-cutover.md). December 19: rechecked Pages build `514947b`, five proxied A records and both legacy routes. All 13 read-only `github-pages` probes passed live. The `redirects` and `workers` checks passed with simulated edge redirects; a lost query was rejected. No cutover or recovery was executed.
-- [x] Implement [staged hosting](infra/hosting.ts) with separate release, detach, bind and restore operations. December 19: infrastructure typecheck and all five [offline tests](tests/dns-cutover.cjs) pass, including the www-first sequence, reverse recovery, partial DNS loss and conflict checks. No real DNS or binding changes tested.
+- [x] Implement [staged hosting](infra/hosting.ts) with separate release, detach, bind and restore operations for the apex. December 19: infrastructure typecheck and all five [offline tests](tests/dns-cutover.cjs) pass, including the www-first sequence, reverse recovery, partial DNS loss and conflict checks. No real DNS or binding changes tested.
 - [x] Check production prerequisites without enabling deployment (December 19). Pages still serves `514947b`; [draft PR #615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615) and the preview deployment predate local `d50d8ed`. GitHub has no remote `main`, production token, deployment gate or site key. The production Worker and domains are absent; Turnstile is preview-only. Pulumi's domain lookup returned 403 and its script list was empty despite two Workers visible via Wrangler. Both target rule entrypoints are absent; differing managed response-firewall listings do not target either phase.
 - [x] Separate the [native comment counters](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) locally. December 19: both Workers, their environments and five retained versions showed only preview namespace `110231`. Production now specifies `110232` with the same five attempts per minute. Regression test failed with the shared ID and passed with separate IDs; recheck availability before provisioning.
 - [x] Refresh and test the [preview](https://thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev) (December 19). [Validate](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/50442693833) passed for `289ca2e`; version `f9bf8fd9-577c-4a0f-8b43-74124d17253b` serves 100% of preview traffic with all eight secret bindings. All 704 files matched; 283 pages, 565 aliases, seven avatars, caching, 404s and search passed. The seventh invalid-token attempt returned 429 (`Retry-After: 60`); verification resumed after the wait. No real submission or zone-rule test.
@@ -396,31 +396,32 @@ Acceptance: `main` contains the complete current website history and can be buil
 - [x] Bootstrap the production Worker without public traffic. See [December 24 verification](#evidence). Public release and live production comment acceptance remain separate.
 - [x] Prepare the [staged Pulumi token extension](docs/dns-cutover.md#permissions-for-cutover-and-recovery). December 24: CLI/API confirmed the same active token, account, zone and February 20 expiry. Policy and permission catalog reads returned 403. Review Workers metadata access first; defer account settings, DNS, routes and Worker writes to separate approvals. No policy change.
 - [x] Apply and verify **Workers Metadata Read-Only** only (December 24). Same Pulumi token ID and expiry. HTTP 200: three scripts including production with assets, production settings, and zero Custom Domains both account-wide and filtered by zone. Token administration reads still return 403. Default preview: five unchanged; encrypted configuration and checkpoint unchanged.
-- [ ] Agree the [maintenance window, stop criteria and rollback authority](docs/dns-cutover.md#proposed-maintenance-limits) with the owner.
-- [ ] Verify the [remaining permissions and production prerequisites](docs/dns-cutover.md#go-or-no-go) and review each fresh stage preview before releasing protection. December 24: DNS-only preview passed with both widgets. **Stop before cutover:** DNS and Workers Routes remain read-only. Review [write access for both directions](docs/dns-cutover.md#permissions-for-cutover-and-recovery) separately. No write test.
+- [x] Agree the [maintenance window, stop criteria and rollback authority](docs/dns-cutover.md#agreed-maintenance-limits) with the owner. December 24: 60 minutes (30 for switching, 30 for checks and recovery), www before apex. Stop on failure or after five minutes per host without success. Rollback requires explicit owner confirmation. Keep Pages available for at least 48 hours after acceptance. Date and time to be agreed separately; no cutover authorized.
+- [x] Simplify www to a protected proxied A record and edge redirect (December 24). `www-redirect` checks both live rules before changing only the address to `192.0.2.1`; `restore-www` returns it to `185.199.109.153` before rule removal. Only the apex gets a Worker Custom Domain. Infrastructure typecheck and all nine [offline DNS tests](tests/dns-cutover.cjs) passed, including a shadowed redirect, full rollback and partial apex recovery. No live change.
+- [ ] Verify the [remaining permissions and production prerequisites](docs/dns-cutover.md#go-or-no-go) and review each fresh stage preview before changing www or releasing apex protection. December 24 after the metadata grant: `adopt` preview proposed only five protected DNS imports matching live IDs and values, five unchanged resources, no diagnostics. Configuration and checkpoint unchanged. Offline checks confirmed `adopt` preserves RUM and `pages` drops the import options and disables RUM. **Stop before cutover:** RUM is still on. Account Settings, DNS and Workers Routes remain read-only; review [write access for both directions](docs/dns-cutover.md#permissions-for-cutover-and-recovery) separately. No import or write test.
 - [ ] Recheck the maintenance and rollback procedure immediately before cutover.
 - [ ] Accept the final complete build at the Worker test address.
 - [ ] Accept the comment flow at the test address.
 - [x] Repeat the read-only Cloudflare and GitHub inventory. December 24, `99837d7`: Pages and `main` at `514947b`, 13 probes passed, both edge certificates trusted. Five proxied A records, two legacy routes, both widgets and private Worker unchanged; no Custom Domains or target rulesets. RUM still on. Default preview: five unchanged, checkpoint unchanged. [Validate](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/51476829493) passed on draft head `c0ff5b2`, not the six local commits. Deployment disabled. Repeat immediately before cutover.
 - [ ] Create or import supporting Pulumi resources.
 - [ ] Publish the production-ready Worker with Wrangler.
-- [ ] Replace conflicting existing DNS records in the approved stages, checking each host before proceeding.
-- [ ] Verify custom-domain and certificate status.
-- [ ] Verify Apex/`www` behavior according to the decision.
+- [ ] Verify both redirects on Pages, update only the protected www address and repeat the [HTTPS and DNS checks](docs/dns-cutover.md#proposed-sequence).
 - [ ] Activate the zone-wide comment rate limit through Pulumi only with cutover approval. Verify blocking and recovery on an approved proxied hostname using the [GET check](infra/README.md#comment-edge-rule-acceptance). The user deferred both to cutover on December 13; `workers.dev` cannot test this rule.
+- [ ] After verifying the edge limit, replace only the four apex A records with the apex Worker Custom Domain. Verify the binding, managed DNS and certificates.
+- [ ] Verify the apex serves the Worker, www preserves path and query via 308 and both old RSS URLs return 301 directly to the feed.
 - [ ] Test the URL matrix, redirects, assets, feed, sitemap, and 404 page against production.
 - [ ] Ensure responses are no longer served by GitHub Pages.
 - [ ] Test a real comment through pull-request creation, then clean it up.
 - [ ] Disable GitHub Pages only after successful acceptance, expiry of the agreed fallback period and explicit approval.
 - [ ] Document rollback values and the actual cutover time.
 
-Acceptance: the production domain is served entirely by the Cloudflare Worker, all defined checks pass, and a documented rollback path exists.
+Acceptance: the apex serves the website from the Cloudflare Worker and www redirects at the edge, all defined checks pass, and a documented rollback path exists.
 
 ## Phase 11: Cleanup and operations documentation
 
 Start migration cleanup only after production acceptance and the agreed GitHub Pages fallback period. Keep the recovery path intact until then.
 
-- [ ] Replace the staged Pulumi program with the steady production configuration. Remove `websiteHosting`, `infra/hosting.ts`, Pages DNS/restore logic, one-time imports, adoption-only Analytics handling and temporary protection switches. Preserve resource identities, deletion protection, both Custom Domains, rules, Turnstile and Analytics.
+- [ ] Replace the staged Pulumi program with the steady production configuration. Remove `websiteHosting`, `infra/hosting.ts`, Pages DNS/restore logic, one-time imports, adoption-only Analytics handling and temporary protection switches. Preserve resource identities, deletion protection, the apex Custom Domain, protected proxied www record, rules, Turnstile and Analytics.
 - [ ] Review retirement of the two external `/blog/*` routes separately. Before deletion, recheck both targets and request-limit settings (apex closed, wildcard open), obtain explicit approval and update the read-only check and tests. Preserve the independent workers.dev endpoint and legacy ASPX files; verify redirects after any approved removal.
 - [ ] Verify a clean production preview before and after the refactor (`pulumi preview --expect-no-changes`). Stop on any proposed operation; do not apply changes to make the cleanup pass.
 - [ ] Remove `tests/dns-cutover.cjs` and transitional hosting probes. Keep production smoke checks, legacy redirect coverage and fixtures still used by tests.

@@ -1,7 +1,8 @@
 import * as cloudflare from '@pulumi/cloudflare';
 import * as pulumi from '@pulumi/pulumi';
 import type { Hosting } from './hosting';
-import { declareWebsiteWorkerDomain, requireProductionWorker, websiteDomains } from './worker-domains';
+import { declareApexDomain, requireProductionWorker, websiteDomains } from './worker-domains';
+import { requireWwwRedirect } from './website-rules';
 
 interface Website {
   domainName: string;
@@ -15,69 +16,82 @@ interface Website {
 }
 
 const maxItems = 1000;
+const wwwPages = '185.199.109.153';
+const wwwPlaceholder = '192.0.2.1';
+
+async function addresses({ zoneId, provider }: Website, name: string) {
+  const { results } = await cloudflare.getDnsRecords({ zoneId, name: { exact: name }, maxItems }, { provider });
+  if (results.length >= maxItems || results.some(r => r.name !== name)) {
+    throw new pulumi.RunError(`Incomplete or ambiguous DNS inventory for ${name}.`);
+  }
+  return results.filter(r => ['A', 'AAAA', 'CNAME'].includes(r.type));
+}
+
+function checkRecord(record: cloudflare.GetDnsRecordsResult['results'][number]) {
+  if (record.type !== 'A' || !/^[a-f0-9]{32}$/.test(record.id) || record.ttl !== 1 || record.proxied !== true ||
+      record.privateRouting === true || record.comment || record.tags?.length ||
+      Object.values(record.settings ?? {}).some(value => value !== false && value != null)) {
+    throw new pulumi.RunError(`Unexpected DNS settings for ${record.name} / ${record.content}.`);
+  }
+}
 
 export async function declareWebsiteHosts(settings: Website) {
   const { domainName, zoneId, provider, hosting, adopt } = settings;
-  const hosts = [
-    { host: 'www', name: `www.${domainName}`, octets: [109] },
-    { host: 'apex', name: domainName, octets: [108, 109, 110, 111] }
-  ] as const;
-  // The initial Pages inventory needs DNS Read only. Transitions must also
-  // establish which Worker, if any, owns each hostname.
-  const domains = hosting.www === 'pages' && hosting.apex === 'pages' ? [] : await websiteDomains(settings);
-  const reviewed = await Promise.all(hosts.map(async ({ host, name, octets }) => {
-    const mode = hosting[host];
-    const { results } = await cloudflare.getDnsRecords({ zoneId, name: { exact: name }, maxItems }, { provider });
-    if (results.length >= maxItems || results.some(r => r.name !== name)) {
-      throw new pulumi.RunError(`Incomplete or ambiguous DNS inventory for ${name}.`);
-    }
-    const addresses = results.filter(r => ['A', 'AAAA', 'CNAME'].includes(r.type));
-    const bindings = domains.filter(d => d.hostname === name);
-    const binding = bindings[0];
-    if (bindings.length > 1 || (binding && (binding.service !== settings.service || binding.zoneId !== zoneId))) {
-      throw new pulumi.RunError(`Unexpected Custom Domain owner for ${name}.`);
-    }
+  const www = `www.${domainName}`;
+  const [wwwRecords, apexRecords, domains] = await Promise.all([
+    addresses(settings, www), addresses(settings, domainName), websiteDomains(settings)
+  ]);
 
-    if (mode === 'worker' || mode === 'attach' || mode === 'release-domain') {
-      if (!binding && (mode !== 'attach' || addresses.length)) {
-        throw new pulumi.RunError(`Expected an existing binding or an empty hostname ready to attach: ${name}.`);
-      }
-      if (binding && (!binding.enabled || binding.previewsEnabled)) {
-        throw new pulumi.RunError(`Unexpected routing settings for ${name}.`);
-      }
-      return { host, name, mode, needsWorker: !binding };
-    }
+  // Only the two explicit in-place updates accept either endpoint, including a retry.
+  const current = wwwRecords[0];
+  const wwwTarget = hosting.www === 'redirect' || hosting.www === 'to-redirect' ? wwwPlaceholder : wwwPages;
+  if (domains.some(d => d.hostname === www) || wwwRecords.length !== 1 ||
+      ![wwwPages, wwwPlaceholder].includes(current.content) ||
+      ((hosting.www === 'pages' || hosting.www === 'redirect') && current.content !== wwwTarget)) {
+    throw new pulumi.RunError(`Unexpected DNS or Custom Domain for ${www}.`);
+  }
+  checkRecord(current);
+  if (wwwTarget === wwwPlaceholder && current.content !== wwwTarget) await requireWwwRedirect(settings);
 
-    // Detach is a distinct, repeatable update in either direction. A managed
-    // DNS record belongs to the domain and must disappear before recovery.
-    if (binding) {
-      if (mode !== 'detached') throw new pulumi.RunError(`Detach ${name} before restoring DNS.`);
-      return { host, name, mode, needsWorker: false };
-    }
+  const mode = hosting.apex;
+  const bindings = domains.filter(d => d.hostname === domainName);
+  const binding = bindings[0];
+  if (bindings.length > 1 || (binding && (binding.service !== settings.service || binding.zoneId !== zoneId))) {
+    throw new pulumi.RunError(`Unexpected Custom Domain owner for ${domainName}.`);
+  }
 
-    const records = octets.map(octet => {
-      const content = `185.199.${octet}.153`;
-      const record = addresses.find(r => r.type === 'A' && r.content === content);
-      if (!record && mode !== 'restore' && mode !== 'detached') {
-        throw new pulumi.RunError(`Missing Pages record for ${name} / ${content}.`);
-      }
-      if (record && (!/^[a-f0-9]{32}$/.test(record.id) || record.ttl !== 1 || record.proxied !== true ||
-          record.privateRouting === true || record.comment || record.tags?.length ||
-          Object.values(record.settings ?? {}).some(value => value !== false && value != null))) {
-        throw new pulumi.RunError(`Unexpected DNS settings for ${name} / ${content}.`);
-      }
-      const resourceName = host === 'www' ? 'website-www' : `website-apex-${octet}`;
-      return { resourceName, content, id: record?.id };
-    });
-    const matched = new Set(records.map(r => r.id).filter(Boolean));
-    if (matched.size !== addresses.length) {
-      throw new pulumi.RunError(`Duplicate or conflicting DNS records for ${name}.`);
+  const useDomain = mode === 'attach' || mode === 'release-domain';
+  if (useDomain) {
+    if (!binding && (mode !== 'attach' || apexRecords.length)) {
+      throw new pulumi.RunError(`Expected an existing binding or an empty hostname ready to attach: ${domainName}.`);
     }
-    const needsWorker = mode === 'release-dns' || (mode === 'detached' && addresses.length > 0);
-    return { host, name, mode, records, needsWorker };
-  }));
+    if (binding && (!binding.enabled || binding.previewsEnabled)) {
+      throw new pulumi.RunError(`Unexpected routing settings for ${domainName}.`);
+    }
+  } else if (binding && mode !== 'detached') {
+    throw new pulumi.RunError(`Detach ${domainName} before restoring DNS.`);
+  }
 
-  const needsWorker = reviewed.some(host => host.needsWorker);
+  const pages = [108, 109, 110, 111].map(octet => {
+    const content = `185.199.${octet}.153`;
+    const record = apexRecords.find(r => r.type === 'A' && r.content === content);
+    return { octet, content, record };
+  });
+  if (!binding && !useDomain) {
+    for (const { record, content } of pages) {
+      if (record) checkRecord(record);
+      else if (mode !== 'restore' && mode !== 'detached') {
+        throw new pulumi.RunError(`Missing Pages record for ${domainName} / ${content}.`);
+      }
+    }
+    const matched = new Set(pages.map(r => r.record?.id).filter(Boolean));
+    if (matched.size !== apexRecords.length) {
+      throw new pulumi.RunError(`Duplicate or conflicting DNS records for ${domainName}.`);
+    }
+  }
+
+  const needsWorker = !binding && (mode === 'attach' || mode === 'release-dns' ||
+    (mode === 'detached' && apexRecords.length > 0));
   // Do not mix the first widget creation into the DNS import.
   if (adopt || needsWorker) {
     const inventory = await cloudflare.getTurnstileWidgets({ accountId: settings.accountId, maxItems }, { provider });
@@ -89,22 +103,18 @@ export async function declareWebsiteHosts(settings: Website) {
   }
   if (needsWorker) await requireProductionWorker(settings);
 
-  // Declare neither side until both hosts have passed inventory checks. During
-  // recovery the original URNs retain surviving records; only missing ones are new.
-  for (const { host, name, mode, records } of reviewed) {
-    if (mode === 'detached') continue;
-    if (!records) {
-      declareWebsiteWorkerDomain(settings, host, name, mode !== 'release-domain');
-      continue;
-    }
-    for (const record of records) {
-      new cloudflare.DnsRecord(record.resourceName, {
-        zoneId, type: 'A', name, content: record.content, ttl: 1, proxied: true
-      }, {
-        provider,
-        protect: mode !== 'release-dns',
-        import: adopt ? `${zoneId}/${record.id}` : undefined
-      });
+  // No declarations until both hosts pass. Only the apex ever releases DNS protection.
+  function declareAddress(resourceName: string, name: string, content: string, id: string | undefined, protect: boolean) {
+    new cloudflare.DnsRecord(resourceName, {
+      zoneId, type: 'A', name, content, ttl: 1, proxied: true
+    }, { provider, protect, import: adopt ? `${zoneId}/${id}` : undefined });
+  }
+  declareAddress('website-www', www, wwwTarget, current.id, true);
+  if (useDomain) {
+    declareApexDomain(settings, mode !== 'release-domain');
+  } else if (mode !== 'detached') {
+    for (const { octet, content, record } of pages) {
+      declareAddress(`website-apex-${octet}`, domainName, content, record?.id, mode !== 'release-dns');
     }
   }
 }

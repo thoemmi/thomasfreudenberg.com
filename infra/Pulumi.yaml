@@ -1,5 +1,5 @@
 name: thomasfreudenberg-com
-description: Website infrastructure; Turnstile, Web Analytics, and staged DNS or Worker Custom Domains.
+description: Website infrastructure; Turnstile, Web Analytics, staged DNS, www redirect and apex Worker Custom Domain.
 runtime:
   name: nodejs
   options:
