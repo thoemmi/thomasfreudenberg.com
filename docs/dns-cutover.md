@@ -1,10 +1,26 @@
 # Website DNS cutover and rollback
 
-**Proposal only.** Keep GitHub Pages live. No import, permission change, deployment, DNS change or rollback is authorized by this runbook. Agree the window, maximum interruption and rollback authority before starting. Suggested limits: stop on the first failure, allow at most five minutes per host for convergence, retain the Pages fallback for at least 48 hours after acceptance.
+**Proposal only.** Keep GitHub Pages live. No import, permission change, deployment, DNS change or rollback is authorized by this runbook.
+
+## Proposed maintenance limits
+
+- Agree a staffed 60-minute window in UTC with the owner available for approvals. Complete preparation before the window. Start a host switch only if its full five-minute allowance fits in the first 30 minutes. Reserve the remaining 30 minutes for verification and recovery.
+- Start a separate five-minute timer **before** detaching each host's Pages records. Include the binding operation, approvals, DNS, TLS and the corresponding HTTPS probe. Do not start the apex until www passes. If the timer expires without a healthy host, stop and request recovery. Five minutes is a decision threshold, not an outage guarantee.
+- Stop immediately on a failed operation, unexpected ownership, wrong destination or redirect loop. Re-read state and show the owner the exact recovery steps for approval. Do not wait out the timer or roll back automatically.
+- Keep Pages, its domain association and the fallback commit available for at least 48 hours after acceptance. Retirement needs separate approval.
+
+## Prepare the release before the window
+
+These are separate approval steps. DNS still points to GitHub Pages throughout.
+
+1. **Keep the fallback intact.** [Draft PR #615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615) targets `main`, created at the Pages commit below. Keep live `gh-pages` untouched. Before integration, recheck both branch tips, the PR diff and Validate on its final head. Keep deployment disabled for now.
+2. **Prepare the site.** Complete the isolated `adopt` and `pages` reviews below. Verify RUM is off in Cloudflare and in delivered pages. Accept the preview comment flow before changing Turnstile. The current program gives the widget [one hostname](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/): switching `commentHostname` to the apex in a separate `pages` update would stop preview submissions. Decide whether to retire preview submissions or prepare a separate production widget first.
+3. **Bootstrap without public traffic.** With explicit approval, create `thomasfreudenberg-com` using [the production Wrangler config](../wrangler.production.jsonc) without workers.dev, preview URLs, routes or domains. Verify the production log settings, provision and check its own six GitHub and two Turnstile bindings (`GITHUB_BASE_BRANCH=main`, exact apex hostname). Ensure a GitHub App private key is available securely beforehand; preview secret names are not reusable values. Finalize and approve the [privacy draft](../_pages/privacy.md) before publishing.
+4. **Publish the reviewed build without switching DNS.** Only the existing Worker can receive the [scoped deployment token](https://developers.cloudflare.com/workers/authorization/workers/). Configure the protected Environment and public production key as [documented](../README.md#website-deployment-prepared-disabled). After final preview acceptance, enable `WEBSITE_DEPLOYMENT_ENABLED` **before** the approved squash merge into `main`: only a push to `main` triggers the workflow. Review the build and approve the protected job. Verify its artifact, active version, assets, bindings and lack of public hostnames. Changing the default branch is separate.
 
 ## Recovery target
 
-Rechecked December 19, 2026 against GitHub Pages, the branch tip and build, the Cloudflare API and Pulumi state. Repeat immediately before any change, including recovery.
+Rechecked December 24, 2026 against GitHub Pages, the branch tip and build, the Cloudflare API and Pulumi state. Repeat immediately before any change, including recovery.
 
 - Keep GitHub Pages enabled: `gh-pages` at `514947bc63e5d30ae53e14a76797ba46b09db488`, path `/`, legacy build `built`, custom domain and `CNAME` file `thomasfreudenberg.com`. Keep the [domain association](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) and existing TLS settings. Neither `master` nor the new `main` is the fallback.
 - Only these **five proxied A records**, TTL Auto (API `1`), are in scope. No website AAAA or CNAME record was found. Compare authenticated origin values, not the public proxy IPs. Leave mail, verification records, other names, DNSSEC and nameservers alone.
@@ -21,9 +37,20 @@ Keep `thomasfreudenberg.com/blog/*` and `*.thomasfreudenberg.com/blog/*` on `red
 1. Freeze concurrent releases. Save the current Pages configuration/build, DNS record IDs and fields, domains, routes, rules, TLS status and active Worker version IDs privately. Back up the encrypted `thoemmi/thomasfreudenberg-com/prod` stack without `--show-secrets`. Check for pending operations, drift and conflicting hostnames. Run the `github-pages` check below.
 2. Use the [stage table](../infra/hosting.ts) below. `websiteHosting` selects one desired state, not an automatic migration. The existing `github-pages` default still previews five DNS imports **plus** the RSS rule and RUM change. Do not apply it for adoption or rollback. The current live baseline has neither redirect nor rate-limit entrypoint; if either now exists, stop and review ownership before using this sequence.
 3. With a fresh encrypted backup and separate approvals, preview `adopt`: only the five protected A records. Then `pages` removes the import options and proposes RUM deactivation if still outstanding. Approve this separately and verify a clean `pages` preview before the window. Keep RUM off on recovery.
-4. Verify permissions in both directions. The shared credential still needs [DNS Write](https://developers.cloudflare.com/api/dns/records/methods/delete/) for the website zone, [Custom Domain access](https://developers.cloudflare.com/api/workers/domains/methods/update/) for the account and, separately, [Account Settings Write](https://developers.cloudflare.com/api/resources/rum/subresources/site_info/methods/update/) for the RUM change. Verify the production Worker is visible to Pulumi; an empty script list can reflect limited credentials. Do not extend the deployment token.
+4. Verify the shared Pulumi credential [in both directions](#permissions-for-cutover-and-recovery). Do not extend the deployment token.
 5. Accept the exact release candidate on the preview address, production privacy settings and release artifact. Separately provision and verify the production Worker with Wrangler, apex Turnstile configuration, GitHub App bindings and intended `main` PR base. Recheck that counter namespace `110232` is free before first deployment and distinct from preview `110231`. The preview-only widget and service are not production targets.
 6. For each stage, review `pulumi preview --stack thoemmi/thomasfreudenberg-com/prod --non-interactive --refresh=false --show-sames --diff --suppress-outputs` from `infra/` against the fresh inventory. Stop on any unrelated diff. Get explicit approval for each destructive step. Never bundle RUM changes or unrelated imports into a DNS operation.
+
+## Permissions for cutover and recovery
+
+| Operation | Scope to verify on the shared Pulumi token |
+| --- | --- |
+| Preview the five existing A records (`adopt`) | Existing read access suffices. No new write grants for this preview. |
+| Disable the browser beacon separately (`pages`) | [Account Settings Write](https://developers.cloudflare.com/api/resources/rum/subresources/site_info/methods/update/) on the account, only for this change. |
+| [Delete](https://developers.cloudflare.com/api/dns/records/methods/delete/) and [restore](https://developers.cloudflare.com/api/dns/records/methods/create/) the Pages records | DNS Write, restricted to the website zone. |
+| [List](https://developers.cloudflare.com/api/workers/domains/methods/list/), [attach](https://developers.cloudflare.com/api/workers/domains/methods/update/) and [detach](https://developers.cloudflare.com/api/workers/domains/methods/delete/) Custom Domains | Workers Scripts Write on the account covers both directions. Workers Editor alone is listed for attachment, not detachment. No Workers Routes Write is needed. |
+
+Before releasing DNS protection, require a successful domain lookup and visibility of the exact production Worker with assets through **Pulumi's** credential. An empty script list can reflect limited access. A successful Wrangler lookup does not prove Pulumi can recover a domain. Do not test permissions with a live write.
 
 ## Proposed sequence
 
@@ -65,7 +92,9 @@ After a partial DNS deletion, go directly to the affected restore stage. If only
 
 ## Read-only checks
 
-Run one command from the repository root in the Dev Container at the corresponding stage. [The probe](../tests/hosting.cjs) issues 13 HTTPS GETs without credentials or redirect following. It does not test DNS ownership, rate-limit enforcement or submission.
+Run from the repository root in the Dev Container. [The probe](../tests/hosting.cjs) uses GET only, without credentials or following redirects. Set `TURNSTILE_SITE_KEY` to the expected **public** key for `local` and `workers`. Both check the rendered widget, indexing headers and obvious beacon scripts. These checks do not prove widget authorization, DNS ownership, rate-limit enforcement or submission.
+
+The deployment build runs `node tests/hosting.cjs local` after `npm test` and before packaging. It exercises ten requests against the local production Worker and skips the three Cloudflare redirects. The following manual commands make 13 real HTTPS requests each:
 
 | Command | Apex | www article with query | Old RSS with query | GET comments |
 | --- | --- | --- | --- | --- |

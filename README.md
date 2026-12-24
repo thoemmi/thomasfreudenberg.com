@@ -4,7 +4,7 @@ Source code for my personal website. The migration from GitHub Pages to Cloudfla
 
 ## Source branches
 
-`origin/gh-pages` remains the live Jekyll source. Work continues on `storyless/modernization-plan`. A local-only `main` candidate was prepared at signed `1898fc7`, retaining the complete `gh-pages` ancestry and the tested modernization tree. No checkout, merge, history rewrite or remote publication was performed. Final history/integration, publication and changing the default branch still need explicit approval; this candidate is not the cutover.
+`origin/gh-pages` remains the live Jekyll source. The new `main` branch starts at the same Pages commit (`514947b`). [Draft PR #615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615) targets `main` from `storyless/modernization-plan`. Merging, changing the default branch and switching production hosting require separate approval.
 
 `master` remains the unchanged legacy Pretzel/Azure reference, not the website source. Keep it and the existing GitHub Pages configuration until the separately reviewed cutover and rollback period; do not delete or rename either branch as routine cleanup. Generated output, dependency caches and local secret/state files remain ignored, never part of the source branch.
 
@@ -196,7 +196,7 @@ The workflow checks for lockfile drift, runs `npm test` and performs the non-upl
 
 ## Website deployment (prepared, disabled)
 
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) prepares publication after a push to the future `main` branch of this repository. Both jobs require the repository variable `WEBSITE_DEPLOYMENT_ENABLED` to equal `true`; it is currently absent. There is no PR or manual deployment trigger. Do not enable it before separate cutover approval.
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) prepares publication after a push to `main` in this repository. Both jobs require the repository variable `WEBSITE_DEPLOYMENT_ENABLED` to equal `true`; it is currently absent. There is no PR or manual deployment trigger. Do not enable it before separate cutover approval.
 
 Before enabling deployment, set the GitHub Actions **repository variable** `TURNSTILE_SITE_KEY` to the [public site key](https://developers.cloudflare.com/turnstile/get-started/) of the widget approved for the production hostname. The current widget is preview-only. Do not use its key for production. The build runs before the protected `production` job, so an Environment variable there would arrive too late. Keep `TURNSTILE_SECRET_KEY` exclusively in the Worker.
 

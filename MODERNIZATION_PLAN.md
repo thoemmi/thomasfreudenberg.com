@@ -1,6 +1,6 @@
 # Modernization plan for thomasfreudenberg.com
 
-Last updated: December 19, 2026
+Last updated: December 24, 2026
 
 This document is the authoritative work list for modernizing the website. It separates decisions that have already been made, open decision gates, and verifiable implementation steps. A checkbox is only marked complete after its acceptance criterion has been met and documented in the "Evidence" section.
 
@@ -175,9 +175,9 @@ Acceptance: a fresh checkout can be built, tested, and viewed locally after open
 
 ## Execution order
 
-Continue modernization on `storyless/modernization-plan`. Phase 3 is deferred until integration preparation, after the implementation and workflow preparation in Phases 4–9 and before production cutover. Do not rename the working branch to `main`. Keep phase numbers stable so existing evidence and references remain valid. Workflows can be prepared for `main` before that branch exists; their merge/deployment acceptance requires the later integration step. The integration method, including a possible squash, will be confirmed at that point.
+Continue modernization on `storyless/modernization-plan` with `main` as the integration target. Keep the live `gh-pages` branch unchanged. The integration method, including a possible squash, will be confirmed before merging.
 
-November 29 local integration preparation: a local-only `main` candidate now points to signed `1898fc7`, with the same committed tree and full `origin/gh-pages` ancestry. The working branch is unchanged; no merge, history rewrite or publication occurred. This is a reviewable snapshot, not a decision on the final published history or default-branch cutover. Remaining Phase 9 hosted checks require the deferred token/deployment; the optional Pulumi-workflow decision remains open and does not block local source preparation.
+The November 29 local integration candidate is preserved at signed `1898fc7` as `storyless/main-candidate-1898fc7`. It was not used to create remote `main`. Remaining Phase 9 hosted checks require the deferred token/deployment; the optional Pulumi-workflow decision remains open.
 
 Before the first publication on November 29, 2026, the user approved squashing the 68 local modernization commits into signed `454101e`, directly on the unchanged live baseline `514947b`. The validated file tree is identical. Earlier modernization commit IDs in this document refer to the pre-squash history, retained only in the local backup branch `storyless/modernization-pre-squash-2026-11-29`, which was not pushed. This is not the Phase 3 branch cutover or an approval to merge.
 
@@ -368,9 +368,10 @@ Optional later reproducibility follow-up (November 21, 2026): the user explicitl
 
 Acceptance: pull requests are validated reproducibly; a merge to `main` publishes only the website and Worker, not the infrastructure.
 
-## Phase 3: Local branch preparation; cutover deferred
+## Phase 3: Branch preparation; cutover deferred
 
 - [x] Prepare a new local-only `main` candidate from the history of `origin/gh-pages`: signed `1898fc7`, identical committed tree, no checkout, merge, rewrite or publication. Final integration/history remains separately approved.
+- [x] Create `main` from live `gh-pages` and retarget [draft PR #615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615) without merging. December 24: local and remote `main` matched the Pages build `514947b`. At head `289ca2e`, changing the base preserved all 29 commits and the 581-file diff. Pages still builds from `gh-pages`; `master` remains the default.
 - [x] Verify preservation of existing posts, pages, assets, comments and URLs, allowing only earlier approved migrations/repairs. All 232 posts/five pages retain paths and front matter; all 100 files/two original assets are byte-identical. Comment count is 478 after the approved orphan removal; other text differences match the recorded smiley/avatar/link repairs. Fresh build, links, metadata and 286 redirects pass.
 - [x] Document retention of the old `master` as the unchanged legacy Pretzel/Azure reference; no deletion/rename is approved before later cutover and rollback review.
 - [x] Verify existing ignore rules for generated output, dependency caches, local environment secrets and Pulumi files; none is tracked in the candidate. No extra ignore customization was necessary.
@@ -386,7 +387,9 @@ Acceptance: `main` contains the complete current website history and can be buil
 - [x] Check production prerequisites without enabling deployment (December 19). Pages still serves `514947b`; [draft PR #615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615) and the preview deployment predate local `d50d8ed`. GitHub has no remote `main`, production token, deployment gate or site key. The production Worker and domains are absent; Turnstile is preview-only. Pulumi's domain lookup returned 403 and its script list was empty despite two Workers visible via Wrangler. Both target rule entrypoints are absent; differing managed response-firewall listings do not target either phase.
 - [x] Separate the [native comment counters](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) locally. December 19: both Workers, their environments and five retained versions showed only preview namespace `110231`. Production now specifies `110232` with the same five attempts per minute. Regression test failed with the shared ID and passed with separate IDs; recheck availability before provisioning.
 - [x] Refresh and test the [preview](https://thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev) (December 19). [Validate](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/50442693833) passed for `289ca2e`; version `f9bf8fd9-577c-4a0f-8b43-74124d17253b` serves 100% of preview traffic with all eight secret bindings. All 704 files matched; 283 pages, 565 aliases, seven avatars, caching, 404s and search passed. The seventh invalid-token attempt returned 429 (`Retry-After: 60`); verification resumed after the wait. No real submission or zone-rule test.
-- [ ] Agree the maintenance and rollback limits, verify the [required permissions and production prerequisites](docs/dns-cutover.md#go-or-no-go), and review the actual stage previews against fresh state before releasing protection.
+- [x] Rehearse the [production build](docs/dns-cutover.md#prepare-the-release-before-the-window) locally before packaging. December 24: the disabled workflow's build command passed with the preview public key, ten local production-config checks and both Wrangler dry runs. Missing/wrong keys failed as expected. Simulated edge responses passed both later phases and rejected a lost query, beacon and noindex. No hosted release or production widget tested.
+- [ ] Agree the [maintenance window, stop criteria and rollback authority](docs/dns-cutover.md#proposed-maintenance-limits) with the owner.
+- [ ] Verify the [remaining permissions and production prerequisites](docs/dns-cutover.md#go-or-no-go) and review each fresh stage preview before releasing protection. December 24: 13 live Pages checks and six offline cutover tests passed. `adopt` proposed only five protected DNS imports, four unchanged, no warnings/errors; checkpoint and configuration unchanged. Pulumi still gets 403 listing domains and sees no scripts. No import or write test.
 - [ ] Recheck the maintenance and rollback procedure immediately before cutover.
 - [ ] Accept the final complete build at the Worker test address.
 - [ ] Accept the comment flow at the test address.

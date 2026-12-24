@@ -45,6 +45,7 @@ jobs:
           runCmd: >-
             : "${TURNSTILE_SITE_KEY:?Set the public TURNSTILE_SITE_KEY repository variable}" &&
             npm test &&
+            node tests/hosting.cjs local &&
             npx --no-install wrangler deploy --config wrangler.production.jsonc --dry-run --outdir .wrangler/production &&
             git diff --exit-code -- Gemfile.lock package-lock.json .devcontainer/devcontainer-lock.json
 

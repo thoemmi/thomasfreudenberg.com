@@ -35,6 +35,8 @@ test('the credential-free build archives only the checked website and bundled Wo
   const buildStep = steps.find(step => step.uses?.startsWith('devcontainers/ci@'));
   assert.equal(buildStep.with.inheritEnv, false);
   assert.equal(buildStep.with.push, 'never');
+  assert.match(buildStep.with.runCmd, /npm test && node tests\/hosting\.cjs local && npx --no-install wrangler deploy --config wrangler\.production\.jsonc --dry-run/);
+  assert.ok(steps.indexOf(buildStep) < steps.indexOf(packageStep));
 });
 
 test('only the deployment build forwards the public Turnstile key and requires it inside the container', t => {

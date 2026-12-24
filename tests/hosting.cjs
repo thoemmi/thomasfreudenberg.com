@@ -1,47 +1,51 @@
-// Manual HTTPS checks only. Never follow redirects, submit a comment or run a rate-limit probe.
+// The build uses local workerd. Only the three manual phases contact the website.
 const assert = require('node:assert/strict');
 
 const phase = process.argv[2];
-if (process.argv.length !== 3 || !['github-pages', 'redirects', 'workers'].includes(phase)) {
-  throw new Error('Usage: node tests/hosting.cjs github-pages|redirects|workers');
+if (process.argv.length !== 3 || !['local', 'github-pages', 'redirects', 'workers'].includes(phase)) {
+  throw new Error('Usage: node tests/hosting.cjs local|github-pages|redirects|workers');
 }
 const apex = 'https://thomasfreudenberg.com';
 const www = 'https://www.thomasfreudenberg.com';
 const post = '/archive/2017/02/11/encrypting-values-when-serializing-with-json-net/';
-const worker = phase === 'workers';
-const redirects = phase !== 'github-pages';
+const html = /^text\/html\b/i;
+const local = phase === 'local';
+const worker = local || phase === 'workers';
+const siteKey = process.env.TURNSTILE_SITE_KEY;
+if (worker && !/^0x[A-Za-z0-9_-]{22}$/.test(siteKey)) {
+  throw new Error('Set TURNSTILE_SITE_KEY to the expected public widget key');
+}
+const server = local && require('wrangler').createTestHarness({
+  workers: [{ configPath: './wrangler.production.jsonc' }]
+});
 
 async function get(url, status, type, location) {
-  const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+  const options = { redirect: 'manual', signal: AbortSignal.timeout(10_000) };
+  const response = local ? await server.fetch(url, options) : await fetch(url, options);
   const body = await response.text();
   console.log(response.status, url, response.headers.get('location') ?? '');
   assert.equal(response.status, status, url);
   assert.equal(response.headers.get('location'), location ?? null, url);
   if (type) assert.match(response.headers.get('content-type') ?? '', type, url);
+  if (worker && status === 200) {
+    assert.doesNotMatch(response.headers.get('x-robots-tag') ?? '', /noindex/i, url);
+    assert.doesNotMatch(body, /<script\b[^>]*(?:data-cf-beacon|static\.cloudflareinsights\.com\/beacon)/i, url);
+  }
   return { body, headers: response.headers };
 }
 
 async function check() {
-  const html = /^text\/html\b/i;
   const xml = /^(application|text)\/(atom\+)?xml\b/i;
   const home = await get(apex + '/', 200, html);
   assert.doesNotMatch(home.headers.get('x-robots-tag') ?? '', /noindex/i);
   const article = await get(apex + post, 200, html);
   assert.match(article.body, /<title>Encrypting values when serializing with JSON\.NET/i);
   assert.equal(article.body.includes('id="comment-worker-form"'), worker, 'Unexpected comment form');
-  if (worker) assert.ok(article.body.includes('id="comment-turnstile"'), 'Missing production widget');
+  if (worker) assert.ok(article.body.includes(`id="comment-turnstile" data-sitekey="${siteKey}"`), 'Missing or unexpected Turnstile widget');
   const api = await get(apex + '/api/comments', worker ? 405 : 404, worker ? /^application\/json\b/ : html);
   if (worker) assert.equal(api.headers.get('allow'), 'POST');
 
-  const probe = post + '?probe=1';
-  await get(www + probe, redirects ? 308 : 301, null, apex + probe);
-  const rss = '/blog/rss.aspx?probe=1';
-  if (redirects) {
-    for (const host of [apex, www]) await get(host + rss, 301, null, apex + '/feed.xml');
-  } else {
-    await get(apex + rss, 404, html);
-    await get(www + rss, 301, null, apex + rss);
-  }
+  if (!local) await checkEdgeRedirects();
   const legacy = await get(apex + '/blog/archive/2003/08/31/145.aspx', 200,
     worker ? html : /^application\/octet-stream\b/i);
   assert.ok(legacy.body.includes('url=' + apex + '/archive/2003/08/31/starting-signal/'), 'Wrong ASPX target');
@@ -58,7 +62,30 @@ async function check() {
   console.log('Hosting checks passed:', phase);
 }
 
-check().catch(error => {
+async function checkEdgeRedirects() {
+  const redirects = phase !== 'github-pages';
+  const probe = post + '?probe=1';
+  await get(www + probe, redirects ? 308 : 301, null, apex + probe);
+  const rss = '/blog/rss.aspx?probe=1';
+  if (redirects) {
+    for (const host of [apex, www]) await get(host + rss, 301, null, apex + '/feed.xml');
+  } else {
+    await get(apex + rss, 404, html);
+    await get(www + rss, 301, null, apex + rss);
+  }
+}
+
+async function run() {
+  if (!local) return check();
+  await server.listen();
+  try {
+    await check();
+  } finally {
+    await server.close();
+  }
+}
+
+run().catch(error => {
   console.error(error.message, error.cause?.message ?? '');
   process.exitCode = 1;
 });
