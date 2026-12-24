@@ -477,7 +477,9 @@ Acceptance: classification is measurably useful and transparent, and can neither
 
 ## Evidence
 
-Release rehearsal (`942d492`): both Wrangler dry-run payloads include 100% tracing, query redaction and error logging without invocation logs or Logpush. All 706 site files, Worker and source map survived clean extraction byte-for-byte; 232 forms passed with the GitHub/Pulumi apex key. Live tracing is still unverified: preview remains on `f9bf8fd9`.
+Preview (`de14d75`, December 24): [Validate](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/51616709764) passed in 2m41s. Version `a113d923` matched all 704 assets, 283 pages, 565 aliases and seven avatars. Five of six synthetic requests were traceable despite 100% sampling and normal account limits. The first rejected Turnstile POST was missing; its repeat showed the rate check, Siteverify and HTTP 400 without GitHub. Query markers and submission IDs were absent; cache spans retained the synthetic avatar hash. No technical outage was induced. Production stayed private on `6be25787`.
+
+Release rehearsal (`942d492`): both Wrangler dry-run payloads include 100% tracing, query redaction and error logging without invocation logs or Logpush. All 706 site files, Worker and source map survived clean extraction byte-for-byte; 232 forms passed with the GitHub/Pulumi apex key.
 
 Worker simplification (December 24, 2026): prepare YAML once, share bounded reads and reuse input checks. All 156 Node tests, Ruby checks, local hosting checks and three Wrangler dry-runs passed, including byte limits, upload reuse and safe retries.
 
