@@ -1,7 +1,9 @@
 // Offline Pulumi declarations only. No CLI, stack, credentials or provider requests.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { runtime } = require('@pulumi/pulumi');
+const { readFileSync } = require('node:fs');
+const { parse } = require('yaml');
+const { runtime, isSecret } = require('@pulumi/pulumi');
 require('ts-node').register({ project: 'infra/tsconfig.json', transpileOnly: true });
 const { hostingStage } = require('../infra/hosting.ts');
 const { verifyLegacyRoutes } = require('../infra/legacy-routes.ts');
@@ -12,6 +14,7 @@ const apex = 'example.com';
 const www = 'www.' + apex;
 const zoneId = 'c'.repeat(32);
 const service = 'site';
+const productionWidget = { name: 'site-prod-comments-apex', mode: 'managed', domains: [apex] };
 const record = (name, n) => ({
   id: (name === www ? 'a' : 'b').repeat(29) + n, type: 'A', name,
   content: `185.199.${n}.153`, ttl: 1, proxied: true
@@ -23,7 +26,7 @@ const legacyRoutes = [apex, '*.' + apex].map((host, i) => ({
 }));
 
 async function plan(stage, { dns = pages, routes = legacyRoutes, domains = [], scripts = [{ id: service, hasAssets: true }],
-  commentHostname = apex } = {}) {
+  widgets = [productionWidget] } = {}) {
   const hosting = hostingStage(stage);
   const resources = {};
   await runtime.setMocks({
@@ -33,6 +36,7 @@ async function plan(stage, { dns = pages, routes = legacyRoutes, domains = [], s
         case 'getDnsRecords': return { results: dns.filter(r => r.name === inputs.name.exact) };
         case 'getWorkersCustomDomains': return { results: domains };
         case 'getWorkersScripts': return { results: scripts };
+        case 'getTurnstileWidgets': return { results: widgets };
         default: throw new Error('Unexpected lookup: ' + token);
       }
     },
@@ -44,7 +48,7 @@ async function plan(stage, { dns = pages, routes = legacyRoutes, domains = [], s
       const inputs = Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined));
       resources[name] = { props: inputs, protect: opts.protect, id: opts.import };
     });
-    const settings = { hosting, domainName: apex, accountId: 'account', service, zoneId, commentHostname,
+    const settings = { hosting, domainName: apex, accountId: 'account', service, zoneId, productionWidgetName: productionWidget.name,
       adopt: stage === 'adopt' || stage === 'github-pages' };
     // Let Pulumi finish its stack outputs before propagating expected guard failures.
     try {
@@ -70,7 +74,58 @@ const apexDomain = 'website-apex-domain';
 const redirects = 'website-canonical-redirect';
 const limit = 'comment-edge-rate-limit';
 
+test('default stack isolates the two protected widgets and their public and secret outputs', async () => {
+  const { config } = parse(readFileSync('infra/Pulumi.yaml', 'utf8'));
+  const preview = config.commentHostname.default;
+  assert.equal(config.websiteHosting.default, 'turnstile');
+  const accountId = 'a'.repeat(32);
+  const declarations = {};
+  await runtime.setMocks({
+    call({ token }) {
+      switch (token.split(':').pop()) {
+        case 'getZones': return { results: [{ id: zoneId, name: apex, account: { id: accountId } }] };
+        case 'getWebAnalyticsSites': return { results: [{ siteTag: 'b'.repeat(32), ruleset: { zoneTag: zoneId } }] };
+        case 'getWorkersRoutes': return { results: legacyRoutes };
+        default: throw new Error('Unexpected lookup: ' + token);
+      }
+    },
+    newResource({ name, inputs }) {
+      const state = { ...inputs };
+      if (inputs.domains) Object.assign(state, { sitekey: name + '-public', secret: name + '-private' });
+      return { id: name, state };
+    }
+  }, service, 'prod');
+  runtime.setAllConfig({
+    'site:domainName': apex, 'site:commentHostname': preview, 'site:websiteHosting': config.websiteHosting.default,
+    'cloudflare:apiToken': 'mock'
+  });
+  await runtime.runInPulumiStack(async () => {
+    runtime.registerStackTransformation(({ name, props, opts }) => {
+      declarations[name] = { protect: opts.protect, ignoreChanges: opts.ignoreChanges, domains: props.domains, name: props.name };
+    });
+    const outputs = require('../infra/index.ts');
+    assert.equal(outputs.turnstileHostname, preview);
+    assert.equal(outputs.productionTurnstileHostname, apex);
+    for (const [prefix, id] of [['turnstile', 'comment-turnstile'], ['productionTurnstile', 'production-comment-turnstile']]) {
+      const key = outputs[prefix + 'SiteKey'];
+      const secret = outputs[prefix + 'SecretKey'];
+      assert.equal(await key.promise(), id + '-public');
+      assert.equal(await secret.promise(), id + '-private');
+      assert.equal(await isSecret(key), false);
+      assert.equal(await isSecret(secret), true);
+    }
+  });
+  assert.deepEqual(Object.keys(declarations).sort(), ['cloudflare', 'comment-turnstile', 'production-comment-turnstile', 'website-analytics']);
+  assert.deepEqual(declarations['website-analytics'].ignoreChanges, ['enabled']);
+  assert.ok(declarations['comment-turnstile'].protect && declarations['production-comment-turnstile'].protect);
+  assert.equal(declarations['comment-turnstile'].name, 'site-prod-comments');
+  assert.deepEqual(declarations['comment-turnstile'].domains, [preview]);
+  assert.equal(declarations['production-comment-turnstile'].name, productionWidget.name);
+  assert.deepEqual(declarations['production-comment-turnstile'].domains, [apex]);
+});
+
 test('only the five protected Pages addresses are import candidates in either preview', async () => {
+  await assert.rejects(plan('adopt', { widgets: [] }), /Turnstile/);
   const adopted = await plan('adopt');
   assert.equal(Object.keys(adopted).length, 5);
   const baseline = await plan('github-pages');
@@ -150,7 +205,11 @@ test('stop before taking over a nonempty hostname or releasing DNS without a pro
   await assert.rejects(plan('unknown'), /Invalid websiteHosting/);
   await assert.rejects(plan('workers'), /existing binding/);
   await assert.rejects(plan('www-worker'), /empty hostname/);
-  await assert.rejects(plan('release-www-dns', { commentHostname: 'preview.example.com' }), /Turnstile/);
+  for (const widgets of [[], [productionWidget, productionWidget],
+    [{ ...productionWidget, domains: ['preview.example.com'] }],
+    [{ ...productionWidget, domains: [apex, www] }]]) {
+    await assert.rejects(plan('release-www-dns', { widgets }), /Turnstile/);
+  }
   await assert.rejects(plan('detach-www', { scripts: [] }), /production Worker/);
   await assert.rejects(plan('www-worker', {
     dns: pages.slice(1), scripts: [{ id: service, hasAssets: false }]

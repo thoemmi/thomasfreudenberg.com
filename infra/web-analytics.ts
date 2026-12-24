@@ -4,7 +4,7 @@ import * as cloudflare from '@pulumi/cloudflare';
 export function declareExistingWebAnalytics(settings: {
   accountId: string;
   zoneId: string;
-  adoptionOnly: boolean;
+  preserveEnabled: boolean;
   provider: cloudflare.Provider;
 }): cloudflare.WebAnalyticsSite {
   return new cloudflare.WebAnalyticsSite('website-analytics', {
@@ -17,8 +17,8 @@ export function declareExistingWebAnalytics(settings: {
     lite: false
   }, {
     provider: settings.provider,
-    // The isolated DNS adoption must not also switch off RUM.
-    ignoreChanges: settings.adoptionOnly ? ['enabled'] : undefined,
+    // Neither widget setup nor DNS adoption may switch off RUM.
+    ignoreChanges: settings.preserveEnabled ? ['enabled'] : undefined,
     protect: true
   });
 }

@@ -16,8 +16,8 @@ config:
   commentHostname:
     type: string
     default: thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev
-    description: Reviewed lowercase hostname for the comment form, without a scheme, port, path, or wildcard.
+    description: Preview comment hostname only. The separate production widget uses domainName.
   websiteHosting:
     type: string
-    default: github-pages
-    description: Staged hosting transition, not a toggle. github-pages retains the original combined preview. See docs/dns-cutover.md for isolated adoption, www-first cutover and apex-first recovery. Each change needs a separate review.
+    default: turnstile
+    description: Start with the protected widgets before DNS adoption. See docs/dns-cutover.md for the subsequent stages. Each change needs a separate review.

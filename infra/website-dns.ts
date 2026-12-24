@@ -9,7 +9,7 @@ interface Website {
   zoneId: string;
   provider: cloudflare.Provider;
   service: string;
-  commentHostname: string;
+  productionWidgetName: string;
   hosting: Hosting;
   adopt: boolean;
 }
@@ -77,10 +77,17 @@ export async function declareWebsiteHosts(settings: Website) {
     return { host, name, mode, records, needsWorker };
   }));
 
-  if (reviewed.some(host => host.needsWorker)) {
-    if (settings.commentHostname !== domainName) throw new pulumi.RunError('Production Turnstile must target the apex.');
-    await requireProductionWorker(settings);
+  const needsWorker = reviewed.some(host => host.needsWorker);
+  // Do not mix the first widget creation into the DNS import.
+  if (adopt || needsWorker) {
+    const inventory = await cloudflare.getTurnstileWidgets({ accountId: settings.accountId, maxItems }, { provider });
+    const widgets = inventory.results.filter(widget => widget.name === settings.productionWidgetName);
+    if (inventory.results.length >= maxItems || widgets.length !== 1 || widgets[0].mode !== 'managed' ||
+        widgets[0].domains.length !== 1 || widgets[0].domains[0] !== domainName) {
+      throw new pulumi.RunError('Expected one existing managed production Turnstile widget for the apex.');
+    }
   }
+  if (needsWorker) await requireProductionWorker(settings);
 
   // Declare neither side until both hosts have passed inventory checks. During
   // recovery the original URNs retain surviving records; only missing ones are new.

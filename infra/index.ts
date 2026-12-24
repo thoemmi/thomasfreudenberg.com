@@ -8,16 +8,19 @@ import { verifyLegacyRoutes } from './legacy-routes';
 
 const config = new pulumi.Config();
 const domainName = config.require('domainName');
-const hostname = config.require('commentHostname');
-const websiteHosting = config.get('websiteHosting') ?? 'github-pages';
+const previewHostname = config.require('commentHostname');
+const websiteHosting = config.require('websiteHosting');
 const hosting = hostingStage(websiteHosting);
 const adopt = websiteHosting === 'github-pages' || websiteHosting === 'adopt';
 
-for (const [name, value] of Object.entries({ domainName, commentHostname: hostname })) {
+for (const [name, value] of Object.entries({ domainName, commentHostname: previewHostname })) {
   if (value !== value.trim() || value.length > 253 || !value.includes('.') ||
       !value.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
     throw new pulumi.RunError(`${name} must be a lowercase hostname without a scheme, port, path, or wildcard.`);
   }
+}
+if (previewHostname === domainName || previewHostname.endsWith('.' + domainName) || domainName.endsWith('.' + previewHostname)) {
+  throw new pulumi.RunError('Preview and production Turnstile hostnames must not overlap.');
 }
 
 const apiToken = process.env.CLOUDFLARE_API_TOKEN
@@ -62,14 +65,20 @@ async function configureInfrastructure() {
 
   const website = { domainName, zoneId: zone.id, provider };
   await verifyLegacyRoutes(website);
-  await declareWebsiteHosts({
-    ...website, adopt, hosting, accountId, service: pulumi.getProject(), commentHostname: hostname
+  const previewName = `${pulumi.getProject()}-${pulumi.getStack()}-comments`;
+  const productionName = `${previewName}-apex`;
+  if (hosting) {
+    await declareWebsiteHosts({
+      ...website, adopt, hosting, accountId, service: pulumi.getProject(), productionWidgetName: productionName
+    });
+    declareWebsiteRules({ ...website, hosting });
+  }
+  declareExistingWebAnalytics({
+    accountId, zoneId: zone.id, provider, preserveEnabled: !hosting || websiteHosting === 'adopt'
   });
-  declareWebsiteRules({ ...website, hosting });
-  declareExistingWebAnalytics({ accountId, zoneId: zone.id, provider, adoptionOnly: websiteHosting === 'adopt' });
-  return new cloudflare.TurnstileWidget('comment-turnstile', {
+  const widget = (id: string, name: string, hostname: string) => new cloudflare.TurnstileWidget(id, {
     accountId,
-    name: `${pulumi.getProject()}-${pulumi.getStack()}-comments`,
+    name,
     domains: [hostname],
     mode: 'managed',
     clearanceLevel: 'no_clearance',
@@ -77,10 +86,17 @@ async function configureInfrastructure() {
     offlabel: false,
     region: 'world'
   }, { provider, protect: true });
+  return {
+    preview: widget('comment-turnstile', previewName, previewHostname),
+    production: widget('production-comment-turnstile', productionName, domainName)
+  };
 }
 
-const widget = configureInfrastructure();
-export const turnstileHostname = hostname;
-export const turnstileSiteKey = pulumi.output(widget).apply(value => value.sitekey);
-// Keep the handoff value encrypted/redacted even if provider output metadata changes.
-export const turnstileSecretKey = pulumi.secret(pulumi.output(widget).apply(value => value.secret));
+const widgets = pulumi.output(configureInfrastructure());
+// Retain the existing preview output names and keep both Worker secrets encrypted.
+export const turnstileHostname = previewHostname;
+export const turnstileSiteKey = widgets.preview.sitekey;
+export const turnstileSecretKey = pulumi.secret(widgets.preview.secret);
+export const productionTurnstileHostname = domainName;
+export const productionTurnstileSiteKey = widgets.production.sitekey;
+export const productionTurnstileSecretKey = pulumi.secret(widgets.production.secret);

@@ -31,7 +31,9 @@ const stages = {
   'release-redirects':   { www: 'pages',          apex: 'pages',          redirects: 'release', rateLimit: 'off' }
 } satisfies Record<string, Hosting>;
 
-export function hostingStage(name: string): Hosting {
+export function hostingStage(name: string): Hosting | undefined {
+  // Before DNS adoption, declare no website records, domains or rules.
+  if (name === 'turnstile') return undefined;
   if (!Object.hasOwn(stages, name)) throw new Error('Invalid websiteHosting stage; see docs/dns-cutover.md.');
   return stages[name as keyof typeof stages];
 }
