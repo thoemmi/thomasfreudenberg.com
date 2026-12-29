@@ -10,7 +10,7 @@ redirect_from:
   - /blog/archive/2006/02/13/process-explorer-v10.aspx
 ---
 
-![Process Explorer v10](http://www.sysinternals.com/images/screenshots/ProcessExplorer.gif)
+![Process Explorer v10](/files/archive/ProcessExplorer.gif)
 
 Somehow I missed it till now, but last week [SysInternals](http://www.sysinternals.com) released version 10 of their must-have tool [Process Explorer](http://www.sysinternals.com/Utilities/ProcessExplorer.html):
 

@@ -12,7 +12,7 @@ redirect_from:
 
 Damn, I'd have never expected that (well, is this statement syntactically correct?)
 
-> ![Grammar God!](http://live.quizilla.com/user_images/B/BaalObsidian/1080162080_cturesgod3.jpg)
+> ![Grammar God!](/files/archive/quizilla-grammar-god.jpg)
 > You are a **GRAMMAR GOD**!
 > If your mission in life is not already to
 > preserve the English tongue, it should be.

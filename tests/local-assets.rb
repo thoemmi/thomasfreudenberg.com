@@ -26,6 +26,9 @@ pages.each do |file|
   check(resources.none? { |url| url.match?(%r{(?:cdn\.jsdelivr\.net|linkhelp\.clients\.google\.com)}i) },
         "Removed CDN/Google helper resource remains: #{file}")
   check(!html.include?('GOOG_FIXURL_'), "Google fixurl configuration remains: #{file}")
+  page.css('img[src]').each do |image|
+    check(!image['src'].match?(%r{\A(?:https?:)?//}i), "External image in #{file}: #{image['src']}")
+  end
 
   font_links = page.css('link[href]').select { |node| node['href'].match?(/fontawesome|fortawesome/i) }
   check(font_links.all? { |node| node['href'] == stylesheet }, "Unexpected Font Awesome URL: #{file}")

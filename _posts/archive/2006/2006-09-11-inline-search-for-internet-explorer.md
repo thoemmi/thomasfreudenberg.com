@@ -15,7 +15,7 @@ redirect_from:
 > >
 > > *You can see in the screen shot below how this works:*
 > >
-> > *![](http://www.shahine.com/omar/content/binary/WindowsLiveWriter/InlineSearchforInternetExplorer_F2C3/image%7B0%7D%5B2%5D.png)*
+> > *![Internet Explorer's inline search bar highlighting “Colibri”](/files/archive/inline-search-ie.png)*
 > >
 > > *[Source: [PaulThurrott's Internet Nexus](http://www.internet-nexus.com/2006/09/inline-search-for-internet-explorer.htm)]*
 > >

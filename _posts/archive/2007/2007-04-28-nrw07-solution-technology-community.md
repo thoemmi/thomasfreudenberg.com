@@ -10,7 +10,7 @@ redirect_from:
   - /blog/archive/2007/04/28/nrw07-solution-technology-community.aspx
 ---
 
-[![nrw07](http://nrw07.de/images/dabeirmini.png "nrw07")](http://nrw07.de/ "nrw07")
+[![nrw07](/files/archive/nrw07-dabeirmini.png "nrw07")](http://nrw07.de/ "nrw07")
 
 Mark August 24th 2007 in your calendar. On that date we ([Just Community e.V.](http://justcommunity.de/)) stage [nrw07](http://nrw07.de), the largest community event 2007 in North Rhine-Westphalia.
 
