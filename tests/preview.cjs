@@ -95,8 +95,10 @@ async function main() {
   if (avatarsOnly) return;
   console.log(`Verified ${assets.length} deployed assets against the local build (four concurrent requests).`);
 
+  const retiredPaths = readFileSync('tests/retired-paths.txt', 'utf8').trim().split(/\r?\n/);
   const paths = readFileSync('docs/canonical-urls-baseline-2026-08-08.csv', 'utf8')
-    .trim().split(/\r?\n/).slice(1).map(line => line.split(',')[0]).filter(path => path.endsWith('/'));
+    .trim().split(/\r?\n/).slice(1).map(line => line.split(',')[0])
+    .filter(path => path.endsWith('/') && !retiredPaths.includes(path));
   const aliases = paths.flatMap(path => (path === '/' ? ['/index.html'] : [path.slice(0, -1), `${path}index.html`])
     .map(alias => [alias, path]));
   await checkAll(aliases, async ([alias, target]) => {
@@ -108,7 +110,7 @@ async function main() {
   console.log(`Verified ${paths.length} canonical pages and ${aliases.length} one-hop aliases.`);
 
   const errorBody = readFileSync('_site/404.html');
-  for (const path of ['/missing-preview-page', '/missing.html', '/blog/missing.aspx', '/_headers', '/_redirects', '/wrangler.jsonc', '/worker/index.js', '/worker/index.ts', '/worker/github-client.ts']) {
+  for (const path of [...retiredPaths, '/missing-preview-page', '/missing.html', '/blog/missing.aspx', '/_headers', '/_redirects', '/wrangler.jsonc', '/worker/index.js', '/worker/index.ts', '/worker/github-client.ts']) {
     const response = await request(path);
     assert.equal(response.status, 404, path);
     assert.equal(hash(Buffer.from(await response.arrayBuffer())), hash(errorBody), path);

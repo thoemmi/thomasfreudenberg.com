@@ -20,7 +20,7 @@ site.data.fetch('comments').each do |slug, comments|
     checked += 1
   end
 end
-raise "Historical comments missing: #{checked}" if checked < 478
+raise "Historical comments missing: #{checked}" if checked < 477
 
 image_comment = site.data.fetch('comments').fetch('images-relative-vs-absolute').fetch('dsq-1955295727')
 image_source = image_comment.fetch('message')

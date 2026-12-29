@@ -13,6 +13,8 @@ end
 
 origin = 'https://thomasfreudenberg.com'
 baseline = CSV.read('docs/canonical-urls-baseline-2026-08-08.csv', headers: true)
+retired = File.readlines('tests/retired-paths.txt', chomp: true)
+baseline.delete_if { |row| retired.include?(row['path']) }
 missing_previews = Hash.new(0)
 baseline.each do |row|
   path = row['path']
@@ -39,7 +41,8 @@ end
 sitemap_ns = { 's' => 'http://www.sitemaps.org/schemas/sitemap/0.9' }
 urls = xml('_site/sitemap.xml').xpath('//s:url/s:loc', sitemap_ns).map(&:text)
 expected = xml('docs/baseline-assets/2026-08-08/sitemap.xml').xpath('//s:url/s:loc', sitemap_ns).map(&:text)
-check(urls.sort == expected.sort, 'Sitemap URLs differ from baseline')
+expected -= retired.map { |path| origin + path }
+check(urls.sort == expected.sort, 'Sitemap URLs differ from baseline excluding retired paths')
 check(urls.uniq.length == urls.length, 'Duplicate sitemap URLs')
 check(urls.sort == baseline.map { |r| r['canonical_url'] }.reject { |u| u == "#{origin}/404.html" }.sort,
       'Sitemap does not match canonical inventory excluding 404')

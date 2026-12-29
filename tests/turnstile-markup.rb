@@ -41,7 +41,7 @@ Dir.mktmpdir('turnstile-build-') do |destination|
     raise "Unexpected implicit widget: #{path}" if widget['class'].to_s.split.include?('cf-turnstile')
     raise "Premature Turnstile connection: #{path}" if page.at_css('script[src*="challenges.cloudflare.com"], link[href*="challenges.cloudflare.com"]')
   end
-  raise "Missing article forms: #{forms}" if forms < 232
+  raise "Missing article forms: #{forms}" if forms < 231
 
   puts "Turnstile test build passed: #{forms} article forms."
 end

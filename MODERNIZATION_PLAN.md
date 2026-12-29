@@ -225,6 +225,7 @@ Acceptance: the current Jekyll build is reproducible and complete, with no unexp
 - [x] Prepare the [RUM delivery check](docs/dns-cutover.md#read-only-checks) (December 24). Live API: automatic RUM on. The beacon was absent with `Accept: */*` but present on all six HTML probes with `Accept: text/html`, including 404s. The 13-request baseline passed; `pages` correctly stopped on the live beacon. Ten local Worker checks passed. Analytics-only `pages` preview: protected `enabled: true → false` only, no diagnostics; stack and config unchanged.
 - [x] Verify RUM deactivation in the API, delivered HTML and a fresh browser session (December 24). See [live verification](#evidence). No historical data was deleted.
 - [x] Update the [privacy draft](_pages/privacy.md) to reflect verified global beacon deactivation. Keep server-side statistics and historical data distinct from browser RUM. See [rendered checks](#evidence).
+- [x] Replace the GitHub-hosted `:zzz:` image in [Testing emoticons...](_posts/archive/2003/2003-09-07-testing-emoticons.md) with Unicode 💤. December 29: the local build rendered plain text. All four approved Gist embeds and six historical external images remain unchanged.
 - [ ] Complete and approve the privacy statement before publication: confirm applicable legal bases, provider-log retention and international-transfer arrangements against the actual operation/contracts, then remove the draft notice and recheck activation status. Per the December 10 decision, no additional Gravatar-provider assurance is required; do not present its unresolved specifics as verified. Do not infer consent from comment submission or claim that hashes are anonymous.
 - [x] Review social-media links and metadata in the rendered site and compare them with the public GitHub profile. December 13: verified all 284 pages and the effect of the two legacy username settings.
 - [x] Apply the approved profile updates: replace Twitter with X, add Mastodon and Bluesky, retain GitHub and LinkedIn, and remove the two unused username settings. Historical article and comment links remain intact.
@@ -233,7 +234,7 @@ Acceptance: the current Jekyll build is reproducible and complete, with no unexp
 - [x] Recheck missing descriptions and test proposed English summaries in an isolated build. December 13: all 21 affected articles start with an image-only paragraph.
 - [x] Add the 21 approved `description` fields to the article front matter and verify nonempty `og:description` and HTML meta descriptions without changing article bodies or permalinks.
 - [x] Defer `og:image` until after migration. Neither a shared preview image nor per-article images are required for cutover. Keep the metadata warning non-blocking.
-- [x] Preserve all existing `.aspx` and other redirects in the new build.
+- [x] Preserve all redirects except [explicitly retired paths](tests/retired-paths.txt). December 29: removed the approved Half-Life case mod post and its anonymous comment. The local Worker returned 404 for the post and both ASPX aliases. All 284 remaining redirects passed; 231 articles and 477 comments remain.
 - [x] Check internal links and assets automatically.
 - [x] Verify a custom 404 page on the future hosting platform.
 

@@ -88,12 +88,12 @@ paths.each do |path|
   check(!legacy_submit_handler, "Old Staticman submit script is still present: #{path}")
   check(!page.at_css('script[src*="staticman"]'), "Staticman script is still included: #{path}")
 end
-check(forms >= 232, "Existing article comment forms missing: #{forms}")
+check(forms >= 231, "Existing article comment forms missing: #{forms}")
 allowed_slugs = JSON.parse(File.read('_site/assets/comment-slugs.json'))
 check(allowed_slugs.sort == rendered_slugs.sort, 'Comment slug list differs from article forms')
 check(allowed_slugs.uniq.length == allowed_slugs.length, 'Comment slugs must be unique')
-check(comments_seen >= 478, "Existing rendered comments missing: #{comments_seen}")
-check(generic_avatars >= 403, "Expected generic avatars missing: #{generic_avatars}")
+check(comments_seen >= 477, "Existing rendered comments missing: #{comments_seen}")
+check(generic_avatars >= 402, "Expected generic avatars missing: #{generic_avatars}")
 expected_avatars = Dir.glob('_data/comments/**/*.yml').map do |path|
   record = YAML.safe_load_file(path, permitted_classes: [Date, Time, Symbol], aliases: false)
   hash = record['email'].to_s

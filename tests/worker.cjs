@@ -5,10 +5,11 @@ const { after, before, test } = require('node:test');
 const { createTestHarness, unstable_readConfig } = require('wrangler');
 
 const server = createTestHarness({ workers: [{ configPath: './wrangler.jsonc' }] });
-const legacyPaths = readFileSync('docs/redirects-baseline-2026-08-08.csv', 'utf8')
-  .trim().split(/\r?\n/).slice(1).map(line => line.split(',')[0]);
-const canonicalPaths = readFileSync('docs/canonical-urls-baseline-2026-08-08.csv', 'utf8')
-  .trim().split(/\r?\n/).slice(1).map(line => line.split(',')[0]);
+const retiredPaths = readFileSync('tests/retired-paths.txt', 'utf8').trim().split(/\r?\n/);
+const activePaths = file => readFileSync(file, 'utf8').trim().split(/\r?\n/).slice(1)
+  .map(line => line.split(',')[0]).filter(path => !retiredPaths.includes(path));
+const legacyPaths = activePaths('docs/redirects-baseline-2026-08-08.csv');
+const canonicalPaths = activePaths('docs/canonical-urls-baseline-2026-08-08.csv');
 
 before(async () => { await server.listen(); });
 after(async () => { await server.close(); });
@@ -109,7 +110,7 @@ test('HTML redirects preserve query strings and HEAD semantics; unknown paths re
       else await response.arrayBuffer();
     }
   }
-  for (const path of ['/missing-directory', '/missing-directory/', '/missing.html', '/assets/css/', `${legacyPaths[0]}/`]) {
+  for (const path of [...retiredPaths, '/missing-directory', '/missing-directory/', '/missing.html', '/assets/css/', `${legacyPaths[0]}/`]) {
     const response = await server.fetch(path, { redirect: 'manual' });
     assert.equal(response.status, 404, path);
     assert.equal(response.headers.get('location'), null, path);

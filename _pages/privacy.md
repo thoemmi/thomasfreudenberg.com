@@ -95,7 +95,7 @@ Cloudflare describes two roles: processing on behalf of the website for protecti
 
 In this prepared version, Font Awesome stylesheets and fonts are served from this website, not from jsDelivr or another external font provider. The old Google helper script on the error page has also been removed. These are local migration changes, not a claim that the live website has already been updated.
 
-Some articles still embed GitHub Gists, a GitHub-hosted emoji image or historical images from other websites. Your browser contacts those providers when the resources are loaded, not only when you follow a link. They receive connection and request information. The avatar proxy does not remove those other resources. See the GitHub statement linked above and the policies of the respective image hosts.
+Some articles still embed GitHub Gists or historical images from other websites. Your browser contacts those providers when the resources are loaded, not only when you follow a link. They receive connection and request information. The avatar proxy does not remove those other resources. See the GitHub statement linked above and the policies of the respective image hosts.
 
 ## Retention of technical data
 

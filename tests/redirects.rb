@@ -14,6 +14,8 @@ def built_page(path)
 end
 
 baseline = CSV.read('docs/redirects-baseline-2026-08-08.csv', headers: true)
+retired = File.readlines('tests/retired-paths.txt', chomp: true)
+baseline.delete_if { |row| retired.include?(row['legacy_path']) }
 paths = baseline.map { |row| row['legacy_path'] }
 check(paths.uniq.length == paths.length, 'Duplicate legacy paths in baseline')
 baseline.each do |row|
