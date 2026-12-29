@@ -1,4 +1,10 @@
-# Released under MIT License
+# License scope
+
+The MIT license below applies only to material from the Hyde theme by Mark Otto, previously used on this blog. It is not a license for the repository as a whole.
+
+This notice does not cover blog posts, comments, images or downloads. Their authors retain their rights. Third-party materials remain subject to their own licenses. This clarification does not change any rights already granted.
+
+## MIT License
 
 Copyright (c) 2013 Mark Otto.
 
