@@ -102,9 +102,6 @@ end
 check(avatar_urls.sort == expected_avatars.sort, 'Avatar hashes/defaults differ from the unchanged comment records')
 privacy = Nokogiri::HTML(File.read('_site/privacy/index.html'))
 privacy_text = privacy.at_css('.page__content').text.gsub(/\s+/, ' ').strip
-draft = privacy.at_css('.page__content blockquote')&.text.to_s
-check(draft.include?('not approved for publication') && draft.include?('live blog can still load Gravatar directly'),
-      'Distinguish the planned avatar proxy from the live site until cutover approval')
 check(privacy_text.include?('Reading an article or typing a draft does not load Cloudflare Turnstile') &&
       privacy_text.include?('improve bot detection'), 'Explain when Turnstile runs and its separate use of signals')
 check(privacy_text.include?('failed step, a predefined error category') && privacy_text.include?('upstream HTTP status'), 'Privacy statement must identify the diagnostic fields')

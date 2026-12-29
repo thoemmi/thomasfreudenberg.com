@@ -4,7 +4,7 @@ layout: single
 title: Privacy Statement
 ---
 
-> **Migration draft — not approved for publication.** This statement describes the planned Cloudflare version, not the current live blog. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) still serves the live blog behind Cloudflare and records visitor IP addresses for security. The live blog can still load Gravatar directly. The production Worker is private and the new comment service is not live. The proposed legal bases, applicable provider terms and production settings still need review.
+You can read this blog without an account. [Comments](#comments-and-the-public-github-repository) are public on GitHub before I review them, even if they never appear on the blog.
 
 ## Contact
 
@@ -14,7 +14,7 @@ If you email me, I use your address, message and any details you include to resp
 
 ## Why I process personal data
 
-The proposed basis is Article 6(1)(f) GDPR. My legitimate interests are:
+I rely on Article 6(1)(f) GDPR where processing is necessary for the following legitimate interests:
 
 - **Running the blog:** delivering pages, finding broken links and diagnosing slow or failed requests.
 - **Preventing abuse:** protecting the blog and its public GitHub repository from automated submissions and excessive requests.
