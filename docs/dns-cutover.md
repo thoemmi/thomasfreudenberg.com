@@ -36,9 +36,9 @@ Keep `thomasfreudenberg.com/blog/*` and `*.thomasfreudenberg.com/blog/*` on `red
 
 ## Go or no-go
 
-1. Freeze concurrent releases. Save the current Pages configuration/build, DNS record IDs and fields, domains, routes, rules, TLS status and active Worker version IDs privately. Back up the encrypted `thoemmi/thomasfreudenberg-com/prod` stack without `--show-secrets`. Check for pending operations, drift and conflicting hostnames. Run the `github-pages` check below.
-2. Confirm `websiteHosting: pages` in the actual `prod` configuration before the beacon change. The five protected Pages A records are already managed (stack v5). Do not use the project default `turnstile` (omits DNS), `adopt` (would replace all five) or historical `github-pages` (mixes imports and rule changes). Stop if either rule entrypoint already exists.
-3. Follow the [temporary permission procedure](#temporary-beacon-permission) for RUM. Require a clean `pages` preview and passing `pages` probe before the window. Keep RUM off on recovery.
+1. Freeze concurrent releases. Save the current Pages configuration/build, DNS record IDs and fields, domains, routes, rules, TLS status and active Worker version IDs privately. Back up the encrypted `thoemmi/thomasfreudenberg-com/prod` stack without `--show-secrets`. Check for pending operations, drift and conflicting hostnames.
+2. Confirm `websiteHosting: pages` in the actual `prod` configuration before cutover. The five Pages A records are already managed and protected in state. Do not use the project default `turnstile` (omits DNS), `adopt` (would replace all five) or historical `github-pages` (mixes imports and rule changes). Stop if either rule entrypoint already exists.
+3. Keep browser analytics off, including on rollback. With Account Settings **Read**, verify the [existing site's](https://developers.cloudflare.com/api/rum/site-info/methods/get/) `auto_install: true` and `ruleset.enabled: false`. Require ten unchanged resources in the `pages` preview and a passing [pages probe](#read-only-checks). Do not repeat the beacon update or elevate account permissions for it.
 4. Verify the shared Pulumi credential [in both directions](#permissions-for-cutover-and-recovery). Do not extend the deployment token.
 5. Accept the exact release candidate on the preview address, production privacy settings and release artifact. Verify the production Worker version, apex Turnstile configuration, GitHub App bindings and intended `main` PR base. Recheck that only the production Worker uses counter namespace `110232`, distinct from preview `110231`. The preview-only widget and service are not production targets.
 6. For each stage, review `pulumi preview --stack thoemmi/thomasfreudenberg-com/prod --non-interactive --refresh=false --show-sames --diff --suppress-outputs` from `infra/` against the fresh inventory. Stop on any unrelated diff. Get explicit approval for each destructive step. Never bundle RUM changes or unrelated imports into a DNS operation.
@@ -52,20 +52,12 @@ Keep the [existing selectors and conditions](cloudflare-token-read-extension-202
 | When | Change from baseline | When to remove it |
 | --- | --- | --- |
 | Inventory before cutover | **Workers Metadata Read-Only** applied and verified December 24 at Workers product scope in this account. This includes settings, logs and traces of all Workers, not source or secret values. | Retain only the read access needed for managed domains. |
-| [Beacon deactivation](#temporary-beacon-permission) (`pages`) | Only Account Settings: Read → Edit in the existing account. | Restore the previous Read access immediately after the operation or on abort. |
 | Before updating www | Elevate DNS to Write in the **website zone only** for the in-place change and recovery. | Restore DNS Read after the recovery period or verified rollback. |
 | Before releasing apex DNS protection | Elevate Workers Routes to Write in the **website zone only** and verify the exact account Workers grant for both directions below. The www redirect needs neither grant. | After the recovery period or verified rollback, restore Workers Routes Read and remove temporary Workers write access. Recheck reads and preview. |
 
 Both www updates and apex [DNS deletion](https://developers.cloudflare.com/api/dns/records/methods/delete/) and [restoration](https://developers.cloudflare.com/api/dns/records/methods/create/) require DNS Write. Zone grants cover more than the five records and can affect the two legacy routes. Leave all unrelated records and both routes untouched.
 
 [Cloudflare's Workers guide](https://developers.cloudflare.com/workers/authorization/workers/#routes-and-custom-domains) requires Workers Routes Write for Custom Domains and excludes per-Worker roles. Both [attach](https://developers.cloudflare.com/api/workers/domains/methods/update/) and [detach](https://developers.cloudflare.com/api/workers/domains/methods/delete/) list legacy Workers Scripts Write. **Do not assume Editor covers recovery**: the detach API omits Editor. If the legacy grant is unavailable or maps only to Editor, stop and review Workers Admin separately. It would allow creating and deleting Workers across the account. Do not select it automatically.
-
-### Temporary beacon permission
-
-1. **Prepare without saving.** Compare the existing token's Dashboard summary and JSON with the baseline above. In the existing account policy, add only **Account Settings Edit** (API: [Account Settings Write](https://developers.cloudflare.com/api/rum/site-info/methods/update/)). Preserve [Read for discovery](https://developers.cloudflare.com/api/rum/site-info/methods/list/) if listed separately. Keep every zone permission, including Analytics Read, unchanged. [This grant also covers account resources, membership and features](https://developers.cloudflare.com/fundamentals/api/reference/permissions/); it cannot be limited to this beacon.
-2. **Limit the time window.** Obtain approval for the temporary elevation and its immediate reversal before saving. Wait until the operator is ready for the separately approved RUM change. Recheck the token and inventory below. The only acceptable `pages` preview is nine unchanged and one in-place update to protected `website-analytics`: `enabled: true → false`, keeping `autoInstall: true` and `lite: false`. Never use a write to test access.
-3. **Restore Read even on failure.** As soon as the operation finishes or is cancelled, remove only the temporary Edit access. Compare the restored policy with the original summary. Do not retain Edit for troubleshooting or browser checks. If restoration fails, stop and notify the owner immediately.
-4. **Verify with Read.** Repeat the token and inventory checks. After success, require [the same site's](https://developers.cloudflare.com/api/rum/site-info/methods/get/) `auto_install: true` and `ruleset.enabled: false`, ten unchanged resources and the [HTML and browser checks](#read-only-checks). On failure, verify actual state before any new approval.
 
 ### Before saving and after each approved change
 
@@ -114,14 +106,13 @@ After a partial apex deletion, go directly to `restore-apex`. If only protection
 
 Run from the repository root in the Dev Container. [The probe](../tests/hosting.cjs) uses GET only, without credentials or following redirects. Set `TURNSTILE_SITE_KEY` to the expected **public** key for `local` and `workers`. Both check the rendered widget and indexing headers. These checks do not prove widget authorization, DNS ownership, rate-limit enforcement or submission.
 
-The `github-pages` baseline reports Cloudflare Web Analytics scripts without failing. From `pages` onwards, including rollback and the local build, a beacon on any checked HTML page (even a 404) fails the probe. The probe explicitly requests HTML: the default `Accept: */*` can hide the script. Before publication, also check a fresh browser session on the home page, an article and a 404 for [the beacon script and `/cdn-cgi/rum` requests](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/), including when leaving the page. A passing HTML probe alone does not establish that RUM is disabled.
+All phases reject a Cloudflare Web Analytics beacon on any checked HTML page, including 404s. The probe explicitly requests HTML: the default `Accept: */*` can hide the script. Before publication, also check a fresh browser session on the home page, an article and a 404 for [the beacon script and `/cdn-cgi/rum` requests](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/), including when leaving the page. A passing HTML probe alone does not establish that RUM is disabled.
 
 The deployment build runs `node tests/hosting.cjs local` after `npm test` and before packaging. It exercises ten requests against the local production Worker and skips the three Cloudflare redirects. The following manual commands make 13 real HTTPS requests each:
 
 | Command | Apex | www article with query | Old RSS with query | GET comments |
 | --- | --- | --- | --- | --- |
-| `node tests/hosting.cjs github-pages` | Pages (baseline) | 301, query kept | Apex 404; www 301 to apex path | 404 |
-| `node tests/hosting.cjs pages` | Pages after RUM deactivation | 301, query kept | Apex 404; www 301 to apex path | 404 |
+| `node tests/hosting.cjs pages` | Pages (current baseline and rollback) | 301, query kept | Apex 404; www 301 to apex path | 404 |
 | `node tests/hosting.cjs redirects` | Pages | 308, query kept | Both 301 directly to apex feed, query dropped | 404 |
 | `node tests/hosting.cjs workers` | Worker with comment form and widget | 308, query kept | Both 301 directly to apex feed, query dropped | 405, `Allow: POST` |
 

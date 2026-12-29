@@ -2,8 +2,8 @@
 const assert = require('node:assert/strict');
 
 const phase = process.argv[2];
-if (process.argv.length !== 3 || !['local', 'github-pages', 'pages', 'redirects', 'workers'].includes(phase)) {
-  throw new Error('Usage: node tests/hosting.cjs local|github-pages|pages|redirects|workers');
+if (process.argv.length !== 3 || !['local', 'pages', 'redirects', 'workers'].includes(phase)) {
+  throw new Error('Usage: node tests/hosting.cjs local|pages|redirects|workers');
 }
 const apex = 'https://thomasfreudenberg.com';
 const www = 'https://www.thomasfreudenberg.com';
@@ -33,8 +33,7 @@ async function get(url, status, type, location) {
     assert.doesNotMatch(response.headers.get('x-robots-tag') ?? '', /noindex/i, url);
   }
   if (type === html && /<script\b[^>]*(?:data-cf-beacon|static\.cloudflareinsights\.com\/beacon)/i.test(body)) {
-    if (phase !== 'github-pages') throw new Error('Unexpected Cloudflare Web Analytics beacon: ' + url);
-    console.log('Cloudflare Web Analytics beacon present (baseline)');
+    throw new Error('Unexpected Cloudflare Web Analytics beacon: ' + url);
   }
   return { body, headers: response.headers };
 }
