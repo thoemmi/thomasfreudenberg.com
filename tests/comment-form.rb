@@ -102,6 +102,11 @@ end
 check(avatar_urls.sort == expected_avatars.sort, 'Avatar hashes/defaults differ from the unchanged comment records')
 privacy = Nokogiri::HTML(File.read('_site/privacy/index.html'))
 privacy_text = privacy.at_css('.page__content').text.gsub(/\s+/, ' ').strip
+draft = privacy.at_css('.page__content blockquote')&.text.to_s
+check(draft.include?('not approved for publication') && draft.include?('live blog can still load Gravatar directly'),
+      'Distinguish the planned avatar proxy from the live site until cutover approval')
+check(privacy_text.include?('Reading an article or typing a draft does not load Cloudflare Turnstile') &&
+      privacy_text.include?('improve bot detection'), 'Explain when Turnstile runs and its separate use of signals')
 check(privacy_text.include?('failed step, a predefined error category') && privacy_text.include?('upstream HTTP status'), 'Privacy statement must identify the diagnostic fields')
 check(privacy_text.include?('automatic per-request logs and external exports are disabled'), 'Privacy statement must distinguish traces from request logging')
 check(privacy_text.include?('every Worker invocation') && privacy_text.include?('including successful requests'), 'Privacy statement must disclose full tracing')
@@ -139,5 +144,4 @@ exec_comment = exec_page.css('.js-comment').find { |comment| comment.text.includ
 check(exec_comment&.at_css('[itemprop="text"]')&.text&.include?('The command of tag <exec> not found.'), 'Historical exec tag was not preserved as literal text')
 check(!exec_comment.at_css('exec'), 'Historical exec tag became markup')
 check(privacy_text.include?('loaded through this website') && privacy_text.include?('Cloudflare Worker at'), 'Privacy statement must describe the avatar proxy')
-check(privacy_text.include?('not a claim that the live website already uses the proxy'), 'Privacy statement must retain the proxy deployment caveat')
 puts "Comment form markup passed: #{forms} articles; #{comments_seen} comments use proxied Gravatar (#{generic_avatars} generic)."

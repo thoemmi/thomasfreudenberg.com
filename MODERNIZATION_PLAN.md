@@ -227,7 +227,8 @@ Acceptance: the current Jekyll build is reproducible and complete, with no unexp
 - [x] Update the [privacy draft](_pages/privacy.md) to reflect verified global beacon deactivation. Keep server-side statistics and historical data distinct from browser RUM. See [rendered checks](#evidence).
 - [x] Replace the GitHub-hosted `:zzz:` image in [Testing emoticons...](_posts/archive/2003/2003-09-07-testing-emoticons.md) with Unicode 💤. December 29: the local build rendered plain text.
 - [x] Serve the five remaining historical images from [the local archive](files/archive/). December 29: recovered [CodeProject](https://web.archive.org/web/20090225052921/http://www.codeproject.com/images/codeproject100x30.gif), [Quizilla](https://web.archive.org/web/20040813004850/http://live.quizilla.com/user_images/B/BaalObsidian/1080162080_cturesgod3.jpg), [Process Explorer](https://web.archive.org/web/20060112175820/http://www.sysinternals.com:80/images/screenshots/ProcessExplorer.gif), [Inline Search](https://web.archive.org/web/20110906111640/http://www.shahine.com/omar/content/binary/WindowsLiveWriter/InlineSearchforInternetExplorer_F2C3/image%7B0%7D%5B2%5D.png) and [nrw07](https://web.archive.org/web/20070720115528/http://www.nrw07.de/images/dabeirmini.png) from the Wayback Machine. Local workerd returned all five byte-for-byte with HTTP 200 and matching image types. All 855 image references on 283 pages are local; the four approved Gist embeds remain.
-- [ ] Complete and approve the privacy statement before publication: confirm applicable legal bases, provider-log retention and international-transfer arrangements against the actual operation/contracts, then remove the draft notice and recheck activation status. Per the December 10 decision, no additional Gravatar-provider assurance is required; do not present its unresolved specifics as verified. Do not infer consent from comment submission or claim that hashes are anonymous.
+- [x] Prepare the [reader-facing privacy draft](_pages/privacy.md) for the switch to Cloudflare. See the [December 29 review](#privacy-review-for-cutover-december-29-2026).
+- [ ] Before publication, obtain owner approval of the legal bases and safeguards below, including device access and applicable provider terms/transfers. Remove the draft notice and its temporary test only after approval. Verify [production diagnostics and retention](docs/dns-cutover.md#prepare-the-release-before-the-window) before sending traffic to the Worker. No further Gravatar inquiry or assumption of verified coverage.
 - [x] Review social-media links and metadata in the rendered site and compare them with the public GitHub profile. December 13: verified all 284 pages and the effect of the two legacy username settings.
 - [x] Apply the approved profile updates: replace Twitter with X, add Mastodon and Bluesky, retain GitHub and LinkedIn, and remove the two unused username settings. Historical article and comment links remain intact.
 - [x] Functionally test search with representative terms against the modernized build and fix the empty `async` result observed in the baseline.
@@ -478,6 +479,20 @@ Acceptance: classification is measurably useful and transparent, and can neither
 - Changes remain uncommitted and unpushed until explicitly requested.
 
 ## Evidence
+
+### Privacy review for cutover (December 29, 2026)
+
+GitHub Pages still serves `514947b`; the live JSON.NET article still embeds Gravatar directly. The draft separates that state from the target setup. In the local build, 18 rendered privacy checks passed. Across 283 pages, the only external script or image sources in static HTML are the four approved Gists. Turnstile loads dynamically on a valid submission attempt.
+
+Points for the owner's [legitimate-interest assessment](https://www.edpb.europa.eu/documents/guidelines/guidelines-12024-on-processing-of-personal-data-based-on-article-61f-gdpr_en), not legal approval:
+
+- Error logs alone miss slow successes; sampling can miss intermittent failures. Full Worker traces can expose hashes and submission IDs. Query redaction, no automatic invocation logs or exports, and [seven-day Free retention](https://developers.cloudflare.com/observability/pricing/) limit exposure. Verify the actual release.
+- IP limits alone cannot distinguish distributed spam from genuine submissions. [Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/) runs only on submission without pre-clearance. Assess [device access](https://www.gesetze-im-internet.de/ttdsg/__25.html) separately, including Cloudflare’s own detector improvement; submitting is not consent.
+- Public moderation preserves an open review history but exposes even rejected comments. A private queue would avoid that. The form warns before submission; pseudonyms and omitting email are supported. The cached avatar proxy limits reader exposure, not public hash linkability. Static code copies would avoid automatic GitHub requests but would not follow Gist edits.
+
+Published [Cloudflare terms](https://www.cloudflare.com/terms/) incorporate the [DPA](https://www.cloudflare.com/cloudflare-customer-dpa/) where applicable. [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) describes its own safeguards. Neither verifies the account's contractual history or a GitHub enterprise agreement. [Automattic’s policy](https://automattic.com/privacy/) does not establish a specific transfer mechanism for these Gravatar requests.
+
+### Previous checks
 
 Preview (`de14d75`, December 24): [Validate](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/51616709764) passed in 2m41s. Version `a113d923` matched all 704 assets, 283 pages, 565 aliases and seven avatars. Five of six synthetic requests were traceable despite 100% sampling and normal account limits. The first rejected Turnstile POST was missing; its repeat showed the rate check, Siteverify and HTTP 400 without GitHub. Query markers and submission IDs were absent; cache spans retained the synthetic avatar hash. No technical outage was induced. Production stayed private on `6be25787`.
 

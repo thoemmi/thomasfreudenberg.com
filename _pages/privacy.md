@@ -4,121 +4,98 @@ layout: single
 title: Privacy Statement
 ---
 
-> Migration draft — not approved for publication. This version includes proposed legal bases, provider retention information and transfer safeguards. The remaining necessity/balancing, contract and live-configuration checks must be completed before publication. Describing a prepared feature does not mean that it has been activated.
+> **Migration draft — not approved for publication.** This statement describes the planned Cloudflare version, not the current live blog. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) still serves the live blog behind Cloudflare and records visitor IP addresses for security. The live blog can still load Gravatar directly. The production Worker is private and the new comment service is not live. The proposed legal bases, applicable provider terms and production settings still need review.
 
 ## Contact
 
-This personal blog is operated by {{ site.author.name }}, who is responsible for the processing described here. For privacy questions or requests concerning your information, contact [{{ site.email }}](mailto:{{ site.email }}).
+I’m {{ site.author.name }}, the operator of this personal blog and the controller responsible for the processing described below. You can reach me at [{{ site.email }}](mailto:{{ site.email }}).
 
-If you email me, I process your address, message and any details you provide to answer the request. Please include only information needed for that purpose. Messages are kept while needed to handle the matter, meet an applicable legal requirement or establish or defend a legal claim; they are not used to subscribe you to marketing.
+If you email me, I use your address, message and any details you include to respond. I keep this correspondence for as long as needed to resolve the matter, meet legal obligations or handle legal claims. I don’t add you to a mailing list.
 
-## Purposes and proposed legal bases
+## Why I process personal data
 
-The proposed basis for the following purposes is Article 6(1)(f) GDPR, with these specific legitimate interests:
+The proposed basis is Article 6(1)(f) GDPR. My legitimate interests are:
 
-- **Delivery and troubleshooting:** making the blog available, diagnosing slow or failed requests to the Worker and its external services, and identifying broken links from request statistics.
-- **Abuse prevention:** protecting the website and comment service from automated submissions, excessive requests and misuse of the GitHub integration.
-- **Public discussion:** receiving, moderating and publishing comments, with their context available to later readers. Public GitHub review is a separate disclosure from publication in the blog, as explained below.
-- **Ordinary correspondence:** answering questions and resolving issues raised by readers.
+- **Running the blog:** delivering pages, finding broken links and diagnosing slow or failed requests.
+- **Preventing abuse:** protecting the blog and its public GitHub repository from automated submissions and excessive requests.
+- **Public discussion:** reviewing contributions in the open, recording moderation decisions and keeping the discussion available with the article.
+- **Avatars and code examples:** helping readers recognise commenters across discussions and showing code examples from the original GitHub Gists.
+- **Correspondence:** answering your questions and resolving problems you report.
 
-Handling requests made under data-protection law also involves legal obligations, for which Article 6(1)(c) GDPR is the proposed basis where applicable.
+Where I must process your information to meet a legal obligation, such as responding to a data protection request, the basis is Article 6(1)(c) GDPR.
 
-**Review note:** a legitimate interest alone is not sufficient. Necessity, less intrusive alternatives and the effects on individuals must be assessed before relying on Article 6(1)(f). For proxied Gravatar images and historical external embeds, consistent presentation and preservation of article examples are the proposed interests. The prepared avatar proxy limits disclosure of readers' request information, but does not make commenters' email hashes anonymous or complete the balancing assessment. Providing an email address or submitting a comment is not blanket consent for these other processing activities. See the [EDPB's legitimate-interest guidance](https://www.edpb.europa.eu/documents/guideline/guidelines-12024-on-processing-of-personal-data-based-on-article-61f-gdpr_en).
+## Reading the blog
 
-## Website delivery and security
+Cloudflare hosts and protects this site. When you request a page or file, Cloudflare receives your IP address, the requested URL, browser information and the time of the request. Cloudflare also uses request information to identify and block abuse.
 
-Cloudflare provides delivery and security services for this website. GitHub Pages remains the origin for the live blog. The production Cloudflare Worker has been deployed but is not publicly accessible and does not handle requests from blog visitors.
+Article images and the blog’s own stylesheets and fonts are served from this website. Some articles embed code examples called GitHub Gists. On those pages, your browser contacts GitHub automatically to load the example. GitHub receives connection and request information, including your IP address, even if you don’t click a link.
 
-When your browser requests a page or file, the services handling that request receive connection information such as your IP address, the requested URL, browser information and request time. Static pages do not mean that no personal data is processed.
+**Statistics.** The Cloudflare Web Analytics browser beacon (Real User Monitoring, or RUM) is disabled for all visitors. I don’t use another browser analytics script. Cloudflare’s [server-side statistics](https://developers.cloudflare.com/analytics/account-and-zone-analytics/zone-analytics/) can still show request counts, data transferred and security events. Turning off the beacon did not erase historical data or make delivery and security records anonymous.
 
-Cloudflare also processes request information to protect the website from abuse. When the replacement comment service is enabled, it uses the visitor's IP address for rate limiting, but does not add that address to the public comment record. Hosting and security logs are separate from the comment files.
+## Troubleshooting
 
-**Error diagnostics (prepared for the replacement Worker):** If a comment submission or avatar lookup fails for technical reasons, the blog will log the failed step, a predefined error category and, where available, the upstream HTTP status. For example, a failed GitHub request can be distinguished from a Turnstile outage. These messages do not include comment contents, email addresses or hashes, IP addresses, URLs, credentials or raw error messages. Successful requests, invalid form entries and ordinary rate-limit rejections do not generate these messages.
+The Cloudflare Worker is the code that handles comments and avatar requests. Files served directly without running this code do not generate a Worker trace.
 
-In the prepared configuration, automatic per-request logs and external exports are disabled. Cloudflare may still attach technical metadata such as timestamps and request identifiers to error records or record uncaught exceptions.
+**Error logs.** For technical failures, the blog records the failed step, a predefined error category and, where available, the upstream HTTP status. These messages exclude comment text, email addresses and hashes, IP addresses, URLs, credentials and raw error messages. Successful requests, invalid form entries and ordinary rate-limit rejections do not generate these messages.
 
-**Request tracing (prepared for the replacement Worker):** To diagnose delays and intermittent failures, the configuration requests a [Cloudflare trace](https://developers.cloudflare.com/workers/observability/traces/) for every Worker invocation, including successful requests. Files served directly without running the Worker do not generate a Worker trace.
+For the Worker, automatic per-request logs and external exports are disabled. Cloudflare may still attach timestamps and request identifiers to error records or record uncaught exceptions.
 
-Unlike the blog's error messages, traces can include [details of incoming requests and calls to other services](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/), such as timings, status codes, URL paths, browser and device information, selected HTTP headers and approximate location. Query strings are removed, but a URL path can still contain a commenter's email hash or a comment submission ID. These diagnostics are for troubleshooting, not visitor analytics.
+**Request traces.** To diagnose intermittent failures and delays, the configuration requests a [trace](https://developers.cloudflare.com/workers/observability/traces/) for every Worker invocation, including successful requests. A trace shows which steps ran and how long they took. Collection limits mean that not every trace is necessarily stored.
 
-[GitHub Pages records visitors' IP addresses for security purposes](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection), including visits made without a GitHub account. Cloudflare's delivery processing and GitHub's origin processing must not be confused with the public comment records.
-
-See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/) and the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for information about their services.
-
-## Usage and performance statistics
-
-The Cloudflare Web Analytics browser beacon (Real User Monitoring, or RUM) is disabled for all visitors. This blog does not use a replacement browser analytics script or display an analytics consent dialog.
-
-Cloudflare's ordinary website-delivery and security processing described above remains separate. Its server-side summaries can show information such as request counts, transferred data and security events without an additional analytics script in your browser. Disabling RUM does not stop that processing, delete previously collected analytics data or mean that server-side processing is anonymous. No additional analytics logging, visitor identifiers or profiling are introduced by this change. See [Cloudflare's server-side Analytics documentation](https://developers.cloudflare.com/analytics/account-and-zone-analytics/zone-analytics/).
+Traces may include [request and service-call details](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/) such as status codes, URL paths, browser and device information, selected HTTP headers and approximate location. Query strings are removed, but a path can still contain a commenter’s email hash or a comment submission ID. I use these records for troubleshooting, not visitor analytics.
 
 ## Comments and the public GitHub repository
 
-Existing comments remain visible. New comment submission is currently unavailable during the migration. The following describes the prepared replacement, which will apply when it is enabled.
+You can use a pseudonym. A display name and message are required. The website and email fields are optional. Leave the email field blank if you don’t want an email hash published.
 
-A comment requires a display name and message. A website and an email address are optional. If provided, your email address is sent to the Cloudflare-hosted comment service and converted to a Gravatar hash there, not in the browser. It is not used to send messages or subscribe you to a mailing list.
+If you enter an email address, your browser sends it to the comment service on Cloudflare. The service converts it to a SHA-256 hash for Gravatar. It does not use it to contact you. A hash is not anonymous: someone who guesses your email address can compare hashes or link comments across sites. Historical comments may use an older hash format.
 
-After validation and the anti-abuse checks, the service writes the display name, message, optional website, email hash, timestamp and submission identifier to a branch in this website's [public GitHub repository](https://github.com/thoemmi/thomasfreudenberg.com), then creates a pull request for review.
+After validation and the security checks below, the service writes your display name, message, optional website, email hash if supplied, timestamp and submission identifier to a branch of this blog’s [public GitHub repository](https://github.com/thoemmi/thomasfreudenberg.com). It then opens a pull request for review.
 
 **These details are public on GitHub before the comment is approved for display in the blog.** Only approved comments appear in the blog. Rejecting a comment or closing its pull request does not make the GitHub submission private.
 
-A failed submission response can still leave a public file if writing it succeeded before a later step failed. Do not submit confidential information or another person's private information.
+The service does not add your raw email address, IP address or Turnstile token to the public record. A public file can exist even if you see an error after it was written. Don’t include confidential information or another person’s private details in the public fields. To reduce accidental duplicates, the form keeps your entered values and a retry identifier in the current page’s memory, not in local or session storage.
 
-The application does not put the raw email address, IP address or Turnstile token into the comment file or pull request. A hash is not anonymous: it can link activity across sites, and someone who guesses an email address can compare its hash. Historical comments may use an older hash format.
+**How long comments remain.** Comments have no automatic expiry. I keep published comments with their articles to preserve the discussion. Public review records, including rejected submissions, can remain in GitHub’s history. Removing a comment from the blog does not erase its pull request, Git history, forks or cached copies.
 
-The form keeps its retry identifier and entered values only in the current page's memory, not in local or session storage. The identifier prevents accidental repeat submissions; it does not make a comment private.
+For corrections or removal, email me the article, comment or pull request URL. I assess requests individually, taking account of applicable rights, freedom of expression and any legal claims. Where erasure is required, I also address records and copies under my control. I cannot guarantee removal of every independent copy.
 
-Comment files have no automatic expiry; they remain part of the discussion and its context. Closing or rejecting a pull request is a moderation decision, not automatic deletion of the public submission. Removing a comment from the current website does not automatically erase its Git history, pull request, forks, caches or other copies.
+## Spam protection
 
-Contact the address above for correction or removal, ideally with the article/comment or pull-request URL. Requests are assessed under the applicable law, including any relevant expression/information or legal-claim grounds for retention. Public copies are not a reason to disregard a valid erasure request: where erasure is required, appropriate steps must also be taken for records and copies under my control. I cannot promise deletion of every independently held copy.
+Reading an article or typing a draft does not load Cloudflare Turnstile. Only when you try to submit a comment that passes the browser’s form checks does the security widget load. Without a successful check, the comment cannot be submitted. You can try again without losing your draft.
+
+Cloudflare’s [Turnstile privacy notice](https://www.cloudflare.com/turnstile-privacy-policy/) describes signals such as your IP address, TLS fingerprint, browser information and the site you are visiting. Cloudflare processes these signals on my behalf to block bots. It also acts as a separate controller to improve bot detection, for which it cites its own legitimate interests.
+
+The blog checks the resulting token with Cloudflare before writing to GitHub. That verification request contains the token and a server credential, not your comment or email address. Turnstile’s optional [pre-clearance cookie](https://developers.cloudflare.com/cloudflare-challenges/concepts/clearance/) is not enabled. The service also uses your IP address to limit repeated requests. The limits count requests over short intervals; they do not determine how long security records are retained.
 
 ## Gravatar avatars
 
-In the prepared version, comment avatars, including Gravatar's generic default image, are loaded through this website's Cloudflare Worker at `/avatars/...`, rather than directly from Gravatar in your browser. The Worker fetches images from Gravatar, an Automattic service, with fixed server-side headers. It does not copy your browser's IP-forwarding headers, cookies, referrer or User-Agent; visitor-IP forwarding headers are explicitly masked. Upstream cookies and redirects are not passed to your browser. If a fetch fails, the page does not fall back to a direct Gravatar request.
+Comment avatars are loaded through this website’s Cloudflare Worker at `/avatars/...`, not directly from Gravatar in your browser. The Worker and your browser can cache an image for a day. Readers can share a cached copy at the same Cloudflare location, so a page view does not necessarily trigger a request to Gravatar.
 
-Images have a one-day cache lifetime in the Worker cache and your browser. Cache entries are shared between readers, not keyed by reader identity; a cache hit can avoid another Gravatar fetch. The Worker cache is local to the Cloudflare data center, so this is not a promise of only one upstream request worldwide. Avatar changes may take a day to appear. Cloudflare still receives your ordinary website requests.
+When an image is not cached, the Worker requests it from Gravatar, an Automattic service. Gravatar receives the server request and the commenter’s email hash, if present, not the original email address. Without a hash, the Worker requests a generic image.
 
-When a cache miss causes a Gravatar fetch, Gravatar receives the requested commenter's email hash, if present, and the server request information. It does not receive the raw email address. A hash can identify a commenter and is not anonymous. Without an email address, the same proxy fetches Gravatar's generic image without an email hash.
+The Worker makes a new request without copying your cookies, referrer or browser identifier. It masks visitor IP headers before sending the request. Cloudflare handles the outgoing connection, so this does not guarantee which headers ultimately reach Gravatar. The Worker does not pass on upstream cookies or redirects and does not fall back to a direct browser request.
 
-**This is preparation, not a claim that the live website already uses the proxy.** Browser isolation, effective outgoing Cloudflare headers and hosted caching must be verified after a separately approved deployment. The existing live site can still make direct Gravatar requests until that change is applied.
-
-See [Gravatar's data-privacy information](https://support.gravatar.com/privacy-and-security/data-privacy/) and [Automattic's privacy policy](https://automattic.com/privacy/).
-
-## Cloudflare Turnstile
-
-Turnstile is prepared to protect comment submission from automated abuse. It is not loaded by the default configuration while its real site key is absent. When enabled, its script and security widget load only after you try to submit a comment whose fields pass the browser's checks, not merely when you read an article or write an unsent draft. Submission waits for a successful security check. A failed check does not erase your draft or publish a comment; you can try submitting again.
-
-Cloudflare's [Turnstile privacy addendum](https://www.cloudflare.com/turnstile-privacy-policy/) describes signals including the IP address, TLS fingerprint and browser User-Agent. Cloudflare uses these signals to detect bots and also to improve Turnstile's detection capabilities. The comment service verifies the resulting token with Cloudflare before creating a GitHub submission; the token is not published with the comment.
-
-Cloudflare describes two roles: processing on behalf of the website for protection, and processing as a controller for improving its detection service. Delayed loading limits passive requests; it does not by itself establish a legal basis for either role. The separate requirements for storing or accessing information on a device under [Section 25 TDDDG](https://www.gesetze-im-internet.de/ttdsg/__25.html) also need assessment before activation. A click on Submit is not automatically a declaration of consent.
-
-## Other external resources
-
-In this prepared version, Font Awesome stylesheets and fonts are served from this website, not from jsDelivr or another external font provider. The old Google helper script on the error page has also been removed. These are local migration changes, not a claim that the live website has already been updated.
-
-In this version, historical article images are served from this website. Some articles still embed GitHub Gists. When you open one of those articles, your browser contacts GitHub to load the embedded code, even if you do not follow a link. GitHub receives connection and request information. See the GitHub privacy statement linked above.
+See [Gravatar’s data privacy information](https://support.gravatar.com/privacy-and-security/data-privacy/) and [Automattic’s privacy policy](https://automattic.com/privacy/).
 
 ## Retention of technical data
 
-Public comments, short rate-limit counting windows and providers' technical logs and traces have different purposes and lifetimes. A rate-limit window is not a deletion promise for all request information. The application does not put raw email addresses, IPs or security tokens into public comment files.
-
-- **Cloudflare:** its [retention policy](https://www.cloudflare.com/privacypolicy/) considers the processing purpose, data sensitivity, security risks, less data-intensive alternatives and legal or contractual requirements. The HTTP analytics available for this zone have a 31-day lookback at the time of review. That describes the available view, not a maximum lifetime for every underlying record. Turnstile's [seven-day Free-plan analytics view](https://developers.cloudflare.com/turnstile/plans/) likewise does not establish deletion of all bot-detection signals after seven days.
-- **Worker logs and traces:** Cloudflare documents [seven days of retention by default](https://developers.cloudflare.com/observability/pricing/) for stored [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and traces. This period does not apply to all delivery or security records.
-- **GitHub:** its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement#security-and-retention) ties retention to service purposes, legal duties, disputes and enforcing agreements. It does not give a fixed deletion period for all GitHub Pages security logs. These provider records are separate from public repository history.
-- **Gravatar/Automattic:** its [retention policy](https://automattic.com/privacy/) generally limits retention to the purposes of processing and legal requirements. Its approximately 30-day example concerns web-server logs for Automattic's websites; it is not a guarantee that every Gravatar-related record expires after exactly 30 days.
-
-**Configuration check before publication:** confirm the deployed logging and tracing settings, the metadata Cloudflare stores and the effective retention period before the production Worker starts serving the blog.
+- **Worker logs and traces:** Cloudflare documents [seven days of retention](https://developers.cloudflare.com/observability/pricing/) on the Free plan. This is not a deletion deadline for all Cloudflare records.
+- **Other Cloudflare records:** [Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/) describes retention based on purpose, sensitivity, security risks, alternatives and legal obligations. I can review 31 days of website request statistics and [seven days of Turnstile statistics](https://developers.cloudflare.com/turnstile/plans/). Those reporting windows do not tell us when all underlying data is deleted.
+- **GitHub:** its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement#security-and-retention) ties retention to account activity, service purposes, legal duties, disputes and enforcing agreements. These records are separate from the public repository history.
+- **Gravatar/Automattic:** [Automattic](https://automattic.com/privacy/#how-long-we-keep-information) generally keeps information for as long as needed for its stated purposes and legal obligations. Its example of about 30 days for website server logs is not a guaranteed limit for Gravatar requests.
 
 ## Providers and international processing
 
-These services can process information in the United States and other countries outside the EEA. An EU contracting entity does not mean EU-only processing. An adequacy decision applies only to a covered recipient and transfer; it is not approval of every service offered by a corporate group.
+These services may process data in the United States and other countries outside the European Economic Area. The European Commission’s [adequacy decision for the EU–US Data Privacy Framework](https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en) applies only to covered recipients and transfers.
 
-**Cloudflare, Inc.:** Cloudflare processes covered customer data as a processor under its [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/), which the published [Self-Serve Agreement](https://www.cloudflare.com/terms/) incorporates where applicable. Cloudflare participates in the EU–US Data Privacy Framework and its published terms provide standard contractual clauses for relevant transfers and fallback situations. This does not replace the separate Turnstile-controller role explained above or verify the specific account's contractual history.
+**Cloudflare, Inc.** processes covered customer data on my behalf under its [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/), incorporated into its [Self-Serve Agreement](https://www.cloudflare.com/terms/) where applicable. Cloudflare describes participation in the EU–US Data Privacy Framework and standard contractual clauses for transfers where required. Its separate role in improving Turnstile is described above.
 
-**GitHub:** its privacy statement identifies GitHub, Inc. or GitHub B.V. as controllers for processing covered by that statement, and describes EU–US Data Privacy Framework participation and standard contractual clauses. GitHub receives the public repository records and, while Pages remains the origin, security-related request data. This personal public repository is not described here as covered by an enterprise customer DPA that has not been verified.
+**GitHub** receives public comment submissions and requests for embedded code examples. Its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) identifies GitHub, Inc. or GitHub B.V. as controllers for processing covered by that statement. It describes participation in the EU–US Data Privacy Framework and the use of standard contractual clauses.
 
-**Gravatar/Automattic:** in the prepared proxy setup, Gravatar receives server-side image requests and any requested commenter's hash rather than a direct browser request from the reader. Its [privacy policy](https://automattic.com/privacy/) identifies Aut O'Mattic A8C Ireland Ltd. for users in Europe and Automattic Inc. for certain additional processing, and describes contractual safeguards for international transfers. [Automattic's terms](https://automattic.com/tos/) include Gravatar. The proxy does not itself establish the exact recipient, role or transfer coverage for these server-side requests, or make hashes anonymous. No provider-specific confirmation has been obtained. The [Automattic DPF entry](https://www.dataprivacyframework.gov/participant/4709) checked for this draft names WordPress VIP/Parse.ly data; it does not establish Gravatar coverage for these requests.
+**Gravatar/Automattic.** [Automattic’s privacy policy](https://automattic.com/privacy/) identifies Aut O’Mattic A8C Ireland Ltd. for users in Europe and Automattic Inc. for certain additional processing. It describes contractual safeguards for international transfers. I have not independently confirmed the exact recipient and transfer mechanism for server-side [Gravatar](https://automattic.com/tos/) requests. The [Automattic certification](https://www.dataprivacyframework.gov/participant/4709) reviewed for WordPress VIP/Parse.ly does not establish coverage for Gravatar.
 
-You can ask at the contact address above which transfer safeguards apply and how to obtain a copy. Providers' own processing and contact channels are also described in their linked privacy notices.
+You can email me to ask which safeguards apply and how to obtain a copy. The linked notices also explain how to contact each provider.
 
 ## Your rights and how to make a request
 
