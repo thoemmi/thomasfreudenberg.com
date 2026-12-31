@@ -29,4 +29,4 @@ Long story short:
 - Backup your sources at release (which I did -- fortunately)
 - You can expect more posts coming on this blog than in the past
 
-Thanks your patience ![:-)](/files/archive/smiley_smile.gif)
+Thanks your patience 🙂

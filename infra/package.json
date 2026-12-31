@@ -1,0 +1,15 @@
+{
+  "name": "@thomasfreudenberg-com/infra",
+  "private": true,
+  "main": "index.ts",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pulumi/cloudflare": "6.24.0",
+    "@pulumi/pulumi": "3.277.0"
+  }
+}

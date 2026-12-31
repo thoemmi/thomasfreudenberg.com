@@ -12,4 +12,4 @@ redirect_from:
 > Today, the C\# team published the most up-to-date specification of the C\# language, which includes many improvements over the original proposal unveiled a year ago.
 > [via [Wesner Moise](http://wesnerm.blogs.com/net_undocumented/2003/10/official_c_20_s.html)]
 
-Exciting. However, I don't have the time to read the spec's before the PDC ![Sad](/files/archive/smiley_frown.gif)
+Exciting. However, I don't have the time to read the spec's before the PDC 🙁

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'PDC&#58; The (missing) Goods'
+description: "The PDC 2005 box promised six DVDs, but I counted only five. It turns out the Windows Server Longhorn disc was due the next day."
 date: 2005-09-13 07:58:00 +02
 comments: true
 disqus_identifier: 12499

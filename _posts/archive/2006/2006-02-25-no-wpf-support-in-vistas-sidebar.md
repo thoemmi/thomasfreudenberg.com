@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'No WPF support in Vista''s Sidebar'
+description: "The Sidebar is back in the February 2006 Windows Vista preview. Why did Microsoft choose DHTML for gadgets and leave out WPF?"
 date: 2006-02-25 18:24:00 +01
 comments: true
 disqus_identifier: 14114

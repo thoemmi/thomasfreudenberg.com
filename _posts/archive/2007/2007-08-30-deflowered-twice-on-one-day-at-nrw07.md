@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Deflowered twice on one day at nrw07'
+description: "Two firsts at nrw07 in Wuppertal: I gave a conference talk on Community Server and recorded a podcast interview with Craig Murphy."
 date: 2007-08-30 12:28:00 +02
 comments: true
 disqus_identifier: 38361

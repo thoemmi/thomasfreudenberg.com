@@ -39,4 +39,4 @@ Yes, the memory consumption is better now, but still high. However, what I reall
 
 And finally it provides toasts...
 
-Though I like the UI of [FeedDemon](http://www.bradsoft.com/feeddemon/index.asp) much more, I think I'm going back to SharpReader. Maybe Luke will publish the source code some time ![Blushing](/files/archive/smiley_redface.gif)
+Though I like the UI of [FeedDemon](http://www.bradsoft.com/feeddemon/index.asp) much more, I think I'm going back to SharpReader. Maybe Luke will publish the source code some time 😊

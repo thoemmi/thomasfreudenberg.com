@@ -1,0 +1,2 @@
+# Serve the error document internally without normalizing the browser's URL.
+/404.html /404 200

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'Community Server MVP'
+description: "Telligent named me a Community Server MVP. I’m looking forward to working with the team and trying Community Server 3.0."
 date: 2006-10-19 12:34:00 +02
 comments: true
 disqus_identifier: 18022

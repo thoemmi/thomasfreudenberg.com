@@ -1,0 +1,24 @@
+{
+  "name": "thomasfreudenberg.com",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "24",
+      "nodeGypDependencies": false,
+      "pnpmVersion": "none"
+    }
+  },
+  "mounts": [
+    "source=${devcontainerId}-cache,target=/home/vscode/.cache,type=volume",
+    "source=${devcontainerId}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
+  ],
+  "containerEnv": {
+    "BUNDLE_PATH": "/home/vscode/.cache/bundle",
+    "NPM_CONFIG_CACHE": "/home/vscode/.cache/npm"
+  },
+  "forwardPorts": [4000, 8787],
+  "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache node_modules && bundle install && npm ci",
+  "remoteUser": "vscode"
+}

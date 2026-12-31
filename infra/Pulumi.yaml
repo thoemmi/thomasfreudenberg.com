@@ -1,0 +1,23 @@
+name: thomasfreudenberg-com
+description: Website infrastructure; Turnstile, Web Analytics, staged DNS, www redirect and apex Worker Custom Domain.
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+    packagemanager: npm
+backend:
+  url: https://api.pulumi.com
+requiredPulumiVersion: "=3.277.0"
+config:
+  domainName:
+    type: string
+    default: thomasfreudenberg.com
+    description: Existing zone and chosen canonical apex hostname, used to discover its account, zone ID, and Analytics site.
+  commentHostname:
+    type: string
+    default: thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev
+    description: Preview comment hostname only. The separate production widget uses domainName.
+  websiteHosting:
+    type: string
+    default: turnstile
+    description: Start with the protected widgets before DNS adoption. See docs/dns-cutover.md for the subsequent stages. Each change needs a separate review.

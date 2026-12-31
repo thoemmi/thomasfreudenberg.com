@@ -10,4 +10,4 @@ redirect_from:
   - /blog/archive/2004/04/01/363.aspx
 ---
 
-[Happy April Fool's Day](http://www.codeproject.com/scrapbook/hosting.asp) ![:-)](/files/archive/smiley_smile.gif)
+[Happy April Fool's Day](http://www.codeproject.com/scrapbook/hosting.asp) 🙂

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: '.NET-Forum.de launched'
+description: "Jan Welker launched .NET-Forum.de for German-speaking developers. Helping him with Community Server gives me a chance to explore its forums."
 date: 2008-01-29 12:21:00 +01
 comments: true
 disqus_identifier: 57736

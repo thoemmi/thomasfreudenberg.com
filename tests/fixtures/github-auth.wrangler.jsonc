@@ -1,0 +1,6 @@
+{
+  "name": "github-auth-local-test",
+  "main": "./github-auth-worker.mjs",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false
+}

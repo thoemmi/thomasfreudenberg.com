@@ -23,5 +23,5 @@ and just a couple of minutes ago [Jayson Knight](http://jaysonknight.com/blog) [
 
 > Wahoo! Dual shoutouts...thanks! I've actually been in pretty close communication (both on and offline) with the CoComment devs about this service, namely this thread: <http://www.cocomment.com/teamblog/?p=27#comments> and this one: <http://www.cocomment.com/teamblog/?p=21#comments>. Merlin (the guy who seems to be in charge) has stated that he has his designers working on a solution where coco enabled blogs will display some sort of icon in the comment form box to let folks know it accepts coComments. I then asked "hey, why not ditch the bookmarklet all together and automate it"...they're one step ahead of me and said they'd have some new code for us early this week (their blog is already automated; if you have a coco account and leave a comment it's automatically tracked...look ma, no bookmarklet!). I highly recommend keeping up w/ their blog, so far they've been extremely receptive to ideas concerning coco. These guys are gonna be rock stars!
 
-BTW, when I hear the term coComment, somehow I must think of coconut. This leads me to a better name for their service: *coCoNet*.![](/files/archive/smiley_wink.gif)
+BTW, when I hear the term coComment, somehow I must think of coconut. This leads me to a better name for their service: *coCoNet*.😉
 

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: 'New control by Tim Dawson&#58; Eye Finder'
+description: "Tim Dawson’s Eye Finder brings Office 2003-style navigation to .NET. How about using it in RSS Bandit, with one pane per feed category?"
 date: 2004-01-22 02:39:00 +01
 comments: true
 disqus_identifier: 318

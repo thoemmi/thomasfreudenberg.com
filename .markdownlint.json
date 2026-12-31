@@ -3,6 +3,9 @@
     "no-inline-html": {
       "allowed_elements": [ "small", "hr", "kbd", "sup", "sub", "br" ]
     },
+    "no-duplicate-heading": {
+      "siblings_only": true
+    },
     "no-trailing-punctuation": {
       "punctuation": ""
     }
