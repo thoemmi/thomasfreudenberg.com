@@ -2,7 +2,7 @@
 
 Personal blog built with Jekyll and Minimal Mistakes. Cloudflare serves static files and runs a TypeScript Worker for comments and avatars.
 
-GitHub Pages (`gh-pages`) is still live. The [preview](https://thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev/) runs on Cloudflare. Keep Pages available as the fallback and follow the [release and rollback instructions](docs/dns-cutover.md) before switching traffic. The legacy `master` branch is not the site source.
+The [production site](https://thomasfreudenberg.com/) runs on Cloudflare Workers and deploys from `main`, the default branch. The [preview](https://thomasfreudenberg-com-preview.thomasfreudenberg-redirects.workers.dev/) is separate. GitHub Pages remains enabled on `gh-pages` for [rollback](docs/dns-cutover.md#stop-and-recover). The legacy `master` branch is not the site source.
 
 ## Local development
 
@@ -59,7 +59,7 @@ This compares deployed files and checks routing, 404s, search, headers, avatars 
 
 ## Website deployment
 
-[Deploy website](.github/workflows/deploy.yml) runs only on pushes to `main` with the repository variable `WEBSITE_DEPLOYMENT_ENABLED=true`. For the first release, follow the [approval order](docs/dns-cutover.md#prepare-the-release-before-the-window): enable before the approved squash merge, inspect the resulting artifact, then approve the private Worker deployment separately. Switching traffic is a separate decision.
+[Deploy website](.github/workflows/deploy.yml) runs only on pushes to `main` with the repository variable `WEBSITE_DEPLOYMENT_ENABLED=true`. Review the build artifact before approving deployment to the live Worker.
 
 - Set the repository variable `TURNSTILE_SITE_KEY` to Pulumi's public `productionTurnstileSiteKey`. The build runs before the protected job and cannot use its environment variables.
 - The build validates the site, bundles the [production Worker](wrangler.production.jsonc) and packages both into one artifact. The deployment job verifies the digest and publishes without rebuilding. If the artifact expires after one day, rerun the full workflow.

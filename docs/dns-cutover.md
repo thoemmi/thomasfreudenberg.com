@@ -1,17 +1,25 @@
 # Website DNS cutover and rollback
 
-**No cutover scheduled.** Keep GitHub Pages live. No import, permission change, deployment, DNS change or rollback is authorized by this runbook.
+## Production cutover on December 31, 2026
+
+**Cloudflare took over the apex at 15:52:48 UTC (16:52:48 CET).** [Pulumi update 12](https://app.pulumi.com/thoemmi/thomasfreudenberg-com/prod/updates/12) attached `thomasfreudenberg.com` to `thomasfreudenberg-com` after the four Pages A records were removed. The [deployment](https://github.com/thoemmi/thomasfreudenberg.com/actions/runs/52988365307/job/164070144251) of `main` commit `edeefb1` (Worker version `faf8beb2-c134-479d-8b8d-2808c490bb07`) preceded the traffic switch.
+
+- **15:52:53 UTC:** HTTPS and all 13 [Worker probes](#read-only-checks) passed, including the www 308 and both RSS 301s. All 283 canonical URLs subsequently passed. The comment rate limit blocked excess requests and recovered.
+- **16:00–16:02 UTC:** A real production comment created [PR #619](https://github.com/thoemmi/thomasfreudenberg.com/pull/619) against `main`. It was closed without merging, completing acceptance.
+- **16:06 UTC:** GitHub's default branch changed from `master` to `main`. Branch tips, Pages settings and the production Worker version were unchanged. All 13 probes passed again.
+
+**Rollback:** Keep [GitHub Pages](#recovery-target), its domain association and `gh-pages` at `514947b` available for at least 48 hours after acceptance, through **January 2, 2027, 16:02 UTC**. [Recovery](#stop-and-recover) and retirement each require explicit approval. Changing the default branch does not switch traffic back.
 
 ## Agreed maintenance limits
 
-- **Duration: 60 minutes. Date and start time: still open.** Schedule in UTC after preparation, with the owner available for approvals. Start a host switch only if its full five-minute allowance fits in the first 30 minutes. Reserve the remaining 30 minutes for verification and recovery.
+- **Window: December 31, 2026, 15:36:53–16:36:53 UTC.** The first 30 minutes were for switching hosts, the remaining 30 for verification and recovery.
 - Start one five-minute timer before changing the www A record and a fresh one before detaching the apex records. Include approvals, DNS, the apex binding where applicable, TLS and the HTTPS probe. Do not start the apex until www passes. If a timer expires without a healthy host, stop and request recovery. Five minutes is a decision threshold, not an outage guarantee.
 - Stop immediately on a failed operation, unexpected ownership, wrong destination or redirect loop. Re-read state and show the owner the exact recovery steps for approval. Do not wait out the timer or roll back automatically.
 - Keep Pages, its domain association and the fallback commit available for at least 48 hours after acceptance. Retirement needs separate approval.
 
-## Prepare the release before the window
+## First release checklist (completed)
 
-GitHub Pages stays live throughout. Each approval below covers only its named action. Leave `gh-pages`, the default branch, comment PRs, Pulumi resources and DNS untouched.
+These checks applied when Pages still served the site. Do not repeat them for [routine deployments](../README.md#website-deployment).
 
 1. **Confirm the candidate.** After an approved push of the final changes, check [PR #615](https://github.com/thoemmi/thomasfreudenberg.com/pull/615) against `main`. Record both SHAs and require green Validate on the final PR head. Compare with accepted preview `860db06`; repeat preview acceptance if release inputs changed. Confirm `main` and Pages still match the [fallback](#recovery-target).
 2. **Check the targets.** Require `websiteHosting: pages`, RUM off in the API and HTML, and the [production key](../infra/README.md#handoff-and-ownership) in GitHub. Keep `commentHostname` on preview. Check the [deployment token](../README.md#website-deployment) scope and expiry, `production` restricted to `main`, reviewer `thoemmi` and no administrator bypass. Record the private Worker version and settings; do not provision it again.
@@ -25,19 +33,21 @@ On a changed candidate, failed check or unresolved setting, stop and keep Pages 
 
 ## Recovery target
 
-Rechecked December 24, 2026 against GitHub Pages, the branch tip and build, the Cloudflare API and Pulumi state. Repeat immediately before any change, including recovery.
+Pages source, branch tip, build and custom domain rechecked after the default branch change on December 31, 2026. Recheck Pages, the Cloudflare inventory and Pulumi state immediately before recovery.
 
 - Keep GitHub Pages enabled: `gh-pages` at `514947bc63e5d30ae53e14a76797ba46b09db488`, path `/`, legacy build `built`, custom domain and `CNAME` file `thomasfreudenberg.com`. Keep the [domain association](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) and existing TLS settings: Cloudflare enforces HTTPS, GitHub Pages `https_enforced` is `false`, and `_config.yml` uses `https://thomasfreudenberg.com`. Neither `master` nor the new `main` is the fallback.
-- Only these **five proxied A records**, TTL Auto (API `1`), are in scope. No website AAAA or CNAME record was found. Compare authenticated origin values, not the public proxy IPs. Leave mail, verification records, other names, DNSSEC and nameservers alone.
+- The Pages fallback uses **five proxied A records**, TTL Auto (API `1`). Compare authenticated origin values, not the public proxy IPs. Leave mail, verification records, other names, DNSSEC and nameservers alone.
 
-| Host | Exact Pages addresses (one record each) | Target after cutover |
+| Host | Exact Pages addresses (one record each) | Live configuration |
 | --- | --- | --- |
-| `www.thomasfreudenberg.com` | `185.199.109.153` | Keep `website-www` proxied, TTL Auto. Change only the address to `192.0.2.1`; redirect at the edge. |
+| `www.thomasfreudenberg.com` | `185.199.109.153` | `website-www` at `192.0.2.1`, proxied, TTL Auto; redirect at the edge. |
 | `thomasfreudenberg.com` | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` | `website-apex-domain` on Worker `thomasfreudenberg-com` |
 
 Keep `thomasfreudenberg.com/blog/*` and `*.thomasfreudenberg.com/blog/*` on `redirects`. [Worker routes](https://developers.cloudflare.com/workers/configuration/routing/routes/) can run before the Custom Domain, so the preview alone cannot prove production ASPX behavior. These routes are read-only checks, never Pulumi resources. Stop if a preview proposes any route operation. Retiring them requires separate approval.
 
 ## Go or no-go
+
+The following checks describe the original Pages-to-Worker transition. The live stack is now at `websiteHosting: workers`. For rollback, start with [Stop and recover](#stop-and-recover).
 
 1. Freeze concurrent releases. Save the current Pages configuration/build, DNS record IDs and fields, domains, routes, rules, TLS status and active Worker version IDs privately. Back up the encrypted `thoemmi/thomasfreudenberg-com/prod` stack without `--show-secrets`. Check for pending operations, drift and conflicting hostnames.
 2. Confirm `websiteHosting: pages` in the actual `prod` configuration before cutover. The five Pages A records are already managed and protected in state. Do not use the project default `turnstile` (omits DNS), `adopt` (would replace all five) or historical `github-pages` (mixes imports and rule changes). Stop if either rule entrypoint already exists.
@@ -47,6 +57,8 @@ Keep `thomasfreudenberg.com/blog/*` and `*.thomasfreudenberg.com/blog/*` on `red
 6. For each stage, review `pulumi preview --stack thoemmi/thomasfreudenberg-com/prod --non-interactive --refresh=false --show-sames --diff --suppress-outputs` from `infra/` against the fresh inventory. Stop on any unrelated diff. Get explicit approval for each destructive step. Never bundle RUM changes or unrelated imports into a DNS operation.
 
 ## Permissions for cutover and recovery
+
+The temporary grants for recovery are DNS Write and Workers Routes Write in the website zone and Workers Scripts Write in the owning account. After the fallback period or a verified rollback, obtain approval to restore the baseline and recheck the preview.
 
 For each approved change, edit `pulumi-thomasfreudenberg-com` in place under [User API tokens](https://dash.cloudflare.com/profile/api-tokens). Do not edit the GitHub deployment token, create a token, rotate its value or grant token administration. Compare the summary before each save and obtain approval for that stage only.
 
@@ -68,7 +80,7 @@ Both www updates and apex [DNS deletion](https://developers.cloudflare.com/api/d
 2. With the encrypted **Pulumi** credential, verify the same active token ID, expiry, account and zone. Repeat the two [provider lookups](../infra/worker-domains.ts) with complete pagination: [list Worker scripts](https://developers.cloudflare.com/api/workers/legacy/scripts/methods/list/) must return exactly one `thomasfreudenberg-com` with `has_assets: true`; [list domains](https://developers.cloudflare.com/api/workers/domains/methods/list/) filtered by zone must succeed, with neither website hostname attached before cutover. A 403 is not an empty inventory.
 3. Recheck DNS, legacy routes, both rule entrypoints, widgets and Analytics, then run the current-stage preview. Neither GETs nor Wrangler prove write or recovery rights. Never probe with a live write.
 
-## Proposed sequence
+## Completed cutover sequence
 
 Run `node --test tests/dns-cutover.cjs` in the Dev Container before the window. The offline test uses mocked Cloudflare inventories. Each stage below is a separate reviewed Pulumi operation. Do not skip stages, parallelize operations or use a blanket stack update to fix a failed step. Check protection before and after every operation. Only the apex DNS records, apex binding and rulesets have explicit release steps. Never release `website-www`.
 
@@ -115,7 +127,7 @@ The deployment build runs `node tests/hosting.cjs local` after `npm test` and be
 
 | Command | Apex | www article with query | Old RSS with query | GET comments |
 | --- | --- | --- | --- | --- |
-| `node tests/hosting.cjs pages` | Pages (current baseline and rollback) | 301, query kept | Apex 404; www 301 to apex path | 404 |
+| `node tests/hosting.cjs pages` | Pages (full rollback) | 301, query kept | Apex 404; www 301 to apex path | 404 |
 | `node tests/hosting.cjs redirects` | Pages | 308, query kept | Both 301 directly to apex feed, query dropped | 404 |
 | `node tests/hosting.cjs workers` | Worker with comment form and widget | 308, query kept | Both 301 directly to apex feed, query dropped | 405, `Allow: POST` |
 
