@@ -13,7 +13,7 @@ def built_page(path)
   Nokogiri::HTML(File.read(file))
 end
 
-baseline = CSV.read('docs/redirects-baseline-2026-08-08.csv', headers: true)
+baseline = CSV.read('tests/fixtures/baseline/redirects.csv', headers: true)
 retired = File.readlines('tests/retired-paths.txt', chomp: true)
 baseline.delete_if { |row| retired.include?(row['legacy_path']) }
 paths = baseline.map { |row| row['legacy_path'] }

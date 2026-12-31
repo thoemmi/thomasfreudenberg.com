@@ -12,7 +12,7 @@ def xml(path)
 end
 
 origin = 'https://thomasfreudenberg.com'
-baseline = CSV.read('docs/canonical-urls-baseline-2026-08-08.csv', headers: true)
+baseline = CSV.read('tests/fixtures/baseline/canonical-urls.csv', headers: true)
 retired = File.readlines('tests/retired-paths.txt', chomp: true)
 baseline.delete_if { |row| retired.include?(row['path']) }
 missing_previews = Hash.new(0)
@@ -40,7 +40,7 @@ end
 
 sitemap_ns = { 's' => 'http://www.sitemaps.org/schemas/sitemap/0.9' }
 urls = xml('_site/sitemap.xml').xpath('//s:url/s:loc', sitemap_ns).map(&:text)
-expected = xml('docs/baseline-assets/2026-08-08/sitemap.xml').xpath('//s:url/s:loc', sitemap_ns).map(&:text)
+expected = xml('tests/fixtures/baseline/sitemap.xml').xpath('//s:url/s:loc', sitemap_ns).map(&:text)
 expected -= retired.map { |path| origin + path }
 check(urls.sort == expected.sort, 'Sitemap URLs differ from baseline excluding retired paths')
 check(urls.uniq.length == urls.length, 'Duplicate sitemap URLs')
@@ -49,7 +49,7 @@ check(urls.sort == baseline.map { |r| r['canonical_url'] }.reject { |u| u == "#{
 
 atom = { 'a' => 'http://www.w3.org/2005/Atom' }
 feed = xml('_site/feed.xml')
-old_feed = xml('docs/baseline-assets/2026-08-08/feed.xml')
+old_feed = xml('tests/fixtures/baseline/feed.xml')
 %w[id title subtitle].each do |field|
   check(feed.at_xpath("/a:feed/a:#{field}", atom).text == old_feed.at_xpath("/a:feed/a:#{field}", atom).text,
         "Feed #{field} changed")

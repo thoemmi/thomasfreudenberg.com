@@ -8,8 +8,8 @@ const server = createTestHarness({ workers: [{ configPath: './wrangler.jsonc' }]
 const retiredPaths = readFileSync('tests/retired-paths.txt', 'utf8').trim().split(/\r?\n/);
 const activePaths = file => readFileSync(file, 'utf8').trim().split(/\r?\n/).slice(1)
   .map(line => line.split(',')[0]).filter(path => !retiredPaths.includes(path));
-const legacyPaths = activePaths('docs/redirects-baseline-2026-08-08.csv');
-const canonicalPaths = activePaths('docs/canonical-urls-baseline-2026-08-08.csv');
+const legacyPaths = activePaths('tests/fixtures/baseline/redirects.csv');
+const canonicalPaths = activePaths('tests/fixtures/baseline/canonical-urls.csv');
 
 before(async () => { await server.listen(); });
 after(async () => { await server.close(); });

@@ -96,7 +96,7 @@ async function main() {
   console.log(`Verified ${assets.length} deployed assets against the local build (four concurrent requests).`);
 
   const retiredPaths = readFileSync('tests/retired-paths.txt', 'utf8').trim().split(/\r?\n/);
-  const paths = readFileSync('docs/canonical-urls-baseline-2026-08-08.csv', 'utf8')
+  const paths = readFileSync('tests/fixtures/baseline/canonical-urls.csv', 'utf8')
     .trim().split(/\r?\n/).slice(1).map(line => line.split(',')[0])
     .filter(path => path.endsWith('/') && !retiredPaths.includes(path));
   const aliases = paths.flatMap(path => (path === '/' ? ['/index.html'] : [path.slice(0, -1), `${path}index.html`])

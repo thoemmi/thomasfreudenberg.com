@@ -50,7 +50,6 @@ exclude:
   - Gemfile.lock
   - infra
   - LICENSE.md
-  - MODERNIZATION_PLAN.md
   - node_modules
   - package-lock.json
   - package.json
