@@ -3,7 +3,7 @@
 ## Source of truth
 
 - Read `docs/dns-cutover.md` before changing hosting or the release sequence.
-- Until the documented branch cutover is complete, `origin/gh-pages` is the live Jekyll baseline. The old `master` branch contains the legacy Pretzel/Azure implementation.
+- `origin/main` is the production source for Cloudflare Workers. Keep GitHub Pages on `origin/gh-pages` for rollback until retirement is explicitly approved. The old `master` branch contains the legacy Pretzel/Azure implementation.
 - Keep existing posts, comments, assets, permalinks and legacy redirects intact unless the user explicitly approves a content change.
 
 ## Working agreement

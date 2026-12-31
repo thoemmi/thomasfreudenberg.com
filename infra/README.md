@@ -15,7 +15,7 @@ pulumi config get websiteHosting
 pulumi preview --stack thoemmi/thomasfreudenberg-com/prod --non-interactive --refresh=false --show-sames --diff --suppress-outputs
 ```
 
-**Before cutover, require `websiteHosting: pages` and ten unchanged resources.** Restore the private stack configuration in a fresh checkout. The [project default](Pulumi.yaml) `turnstile` omits DNS. Never reuse that stage, `adopt` or `github-pages` on the managed stack. To preview another [stage](hosting.ts), use a private encrypted config copy with `--config-file`; `--config` persists changes.
+**Production uses `websiteHosting: workers`.** The [post-cutover preview](https://app.pulumi.com/thoemmi/thomasfreudenberg-com/prod/previews/ced173de-3be1-431a-a0ba-88dbfb356e11) showed nine unchanged resources. Restore the private stack configuration in a fresh checkout. The [project default](Pulumi.yaml) `turnstile` omits DNS. Never reuse that stage, `adopt` or `github-pages` on the managed stack. To preview another [stage](hosting.ts), use a private encrypted config copy with `--config-file`; `--config` persists changes.
 
 Follow the [cutover and rollback runbook](../docs/dns-cutover.md) one approved stage at a time. Compare every preview with live inventory, including identities and protection flags. Stop on unexpected changes:
 
@@ -31,7 +31,7 @@ Use the shared `pulumi-thomasfreudenberg-com` token, not a Wrangler or GitHub de
 pulumi config set cloudflare:apiToken --secret --stack thoemmi/thomasfreudenberg-com/prod
 ```
 
-Keep the token in a password manager and verify its expiry and scope before use:
+Keep the token in a password manager and verify its expiry and scope before use. The baseline below excludes the temporary rollback permissions:
 
 - Owning account only: Turnstile Edit, Account Settings Read, Workers Metadata Read-Only.
 - Website zone only: Zone, Analytics, DNS and Workers Routes Read; WAF and Single Redirect Read/Edit. Ruleset dry runs require write access. Review [temporary write permissions](../docs/dns-cutover.md#permissions-for-cutover-and-recovery) separately.
